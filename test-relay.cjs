@@ -72,7 +72,10 @@ async function until(fn){for(let i=0;i<60;i++){if(fn())return;await new Promise(
  await until(()=>p("state.phase==='reveal'")&&q("state.phase==='reveal'"));
  assert.equal(p('shownAnswer(state)'),'Milan · Rome');
  assert.equal(p('state.players.find(x=>x.id===playerId).correct'),true);
- assert.equal(q('state.players.find(x=>x.id===playerId).last'),0);
+ assert(q('state.players.find(x=>x.id===playerId).last')>0);
+ assert(p('state.players.find(x=>x.id===playerId).last')>1000);
+ assert.equal(p('state.players.find(x=>x.id===playerId).units'),2);
+ assert.equal(q('state.players.find(x=>x.id===playerId).units'),1);
  h('advance()');await until(()=>p("state.round===5&&state.phase==='question'")&&q("state.round===5&&state.phase==='question'"));
  await Promise.all([p('sendAnswer(0)'),q('sendAnswer(1)')]);
  await until(()=>p("state.phase==='reveal'")&&q("state.phase==='reveal'"));
