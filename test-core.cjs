@@ -47,6 +47,7 @@ console.log('PASS: round inclusion, saved photo names, legacy quiz defaults');
  assert.equal(dummyApp.dataset.view,'editor');
  await new Promise(r=>setImmediate(r));
  assert.equal(vm.runInContext('deck.length',dropCtx),2);
+ assert.equal(vm.runInContext('activeDeck().length',dropCtx),0);
  assert.equal(vm.runInContext('deck[1].photoName',dropCtx),'Florence.png');
  const queue=vm.runInContext("bulkUpload([{name:'Napoli.jpg',type:'image/jpeg'}]);bulkUpload([{name:'Sicilia.jpg',type:'image/jpeg'}]);",dropCtx);
  await queue;await new Promise(r=>setImmediate(r));
@@ -56,15 +57,35 @@ console.log('PASS: round inclusion, saved photo names, legacy quiz defaults');
  assert.equal(vm.runInContext('deck.length',dropCtx),4);
  console.log('PASS: global drop auto-import, queued second batch, gameplay protection');
 })().catch(e=>{console.error(e);process.exitCode=1});
-// Gallery selection is distinct from inclusion and stays attached to round
-// objects across reorder. Deleting all photos must preserve text-only rounds.
-run("deck=[normalized({photo:'data:image/jpeg;base64,AAAA',question:'Rome',enabled:true}),normalized({photo:'data:image/jpeg;base64,BBBB',question:'Venice',enabled:false}),normalized({question:'Text round',kind:'text',aliases:'Italy'})];selectPhoto(deck[0]);selectPhoto(deck[1])");
-assert.equal(run('selectedPhotoRounds.size'),2);assert.equal(run('activeDeck().length'),2);
-run('selectPhoto(deck[1]);[deck[0],deck[1]]=[deck[1],deck[0]]');
-assert.equal(run('selectedPhotoRounds.has(deck[1])'),true);
-assert.equal(run('removePhotoRounds([...selectedPhotoRounds])'),1);
-assert.equal(run('deck.length'),2);assert.equal(run('deck[0].question'),'Venice');
-assert.equal(run('removePhotoRounds(photoEntries().map(x=>x.q))'),1);
-assert.equal(run('deck.length'),1);assert.equal(run('deck[0].question'),'Text round');
-assert.equal(run('selectedPhotoRounds.size'),0);
-console.log('PASS: multi-photo selection, reorder, selected deletion, delete-all preserves text rounds');
+// Selecting photos is the lineup itself. Legacy data migration keeps
+// photos and answers but removes default sample rounds from a photo quiz.
+run("deck=upgradeDeck([...structuredClone(defaults),...Array.from({length:51},(_,i)=>normalized({photo:'data:image/jpeg;base64,AAAA',question:'Photo '+i,enabled:true,aliases:'Italy'}))])");
+assert.equal(run('photoEntries().length'),51);
+assert.equal(run('activeDeck().length'),0);
+run('selectPhoto(deck[4]);selectPhoto(deck[12]);selectPhoto(deck[45])');
+assert.equal(run('activeDeck().length'),3);
+assert.equal(run('selectedPhotos().length'),3);
+assert.equal(run('activeDeck()[0].question'),'Photo 0');
+assert.equal(run('activeDeck()[0].photo'),'data:image/jpeg;base64,AAAA');
+// Confirm the rendered editor contains exactly the active photo cards.
+const editList={innerHTML:'',querySelectorAll(){return []}};
+ctx.document.querySelector=s=>s==='#editList'?editList:null;
+run('renderGallery=()=>{};renderEdits()');
+assert.equal((editList.innerHTML.match(/data-i="/g)||[]).length,3);
+assert(editList.innerHTML.includes('Round 1'));
+assert(editList.innerHTML.includes('Photo 0'));
+assert(!editList.innerHTML.includes('Colosseum'));
+run("deck[4].aliases='Roma';selectPhoto(deck[4]);renderEdits()");
+assert.equal((editList.innerHTML.match(/data-i="/g)||[]).length,2);
+run('selectPhoto(deck[4]);renderEdits()');
+assert.equal(run('activeDeck()[0].aliases'),'Roma');
+assert.equal((editList.innerHTML.match(/data-i="/g)||[]).length,3);
+run('moveRound(4,1)');
+assert.equal(run('activeDeck()[0].question'),'Photo 8');
+assert.equal(run('removePhotoRounds(selectedPhotos())'),3);
+assert.equal(run('photoEntries().length'),48);
+assert.equal(run('activeDeck().length'),0);
+assert.equal(run('removePhotoRounds(photoEntries().map(x=>x.q))'),48);
+assert.equal(run('deck.length'),4);
+assert.equal(run('activeDeck().length'),0);
+console.log('PASS: 51-photo migration, exactly 3 question cards, first photo display, retained settings, ordering, deletion');
