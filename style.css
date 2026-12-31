@@ -22,3 +22,12 @@ button{border-radius:10px;letter-spacing:-.02em;box-shadow:0 2px 0 #173a2723;min
 #dropOverlay.visible{opacity:1;visibility:visible}
 .drop-overlay-card{text-align:center;display:grid;justify-items:center;gap:20px;padding:clamp(25px,6vw,72px);border:2px dashed #f1d08e;border-radius:28px;width:min(680px,90vw);color:#fffdf5;background:#144a38cc;box-shadow:0 24px 100px #08291b66}
 .drop-overlay-card h2{font-size:clamp(30px,6vw,65px);line-height:1.1;color:#fffdf5}.drop-overlay-card p{color:#dce8ce;font-size:18px}.drop-overlay-plus{border-radius:50%;border:1px solid #ead18d80;color:#efd08e;width:80px;height:80px;display:grid;place-items:center;font-size:55px;font-weight:400}.drop-overlay-card .flag{width:50px;height:32px}
+
+/* Independent photo selection, separate from game inclusion */
+.selection-toolbar{position:sticky;top:8px;z-index:4;background:#fffdf5f2;border:1px solid #c5d4bf;border-radius:14px;padding:13px 15px;display:grid;gap:10px;box-shadow:0 5px 16px #153a2212;backdrop-filter:blur(10px)}
+.selection-toolbar h3{font-size:18px;font-weight:800;letter-spacing:-.03em}.selection-toolbar p{font-size:12px;margin-top:4px}.selection-toolbar button{font-size:13px;min-height:39px;padding:9px 13px}.selection-toolbar .danger{color:#9e2e36}
+.contact-card.selected-photo{border:2px solid #b28a36;box-shadow:0 0 0 2px #efcc7866}.contact-card.selected-photo .contact-image img{opacity:1;filter:none}
+.selection-check{position:absolute;top:9px;left:9px;display:grid;place-items:center;width:30px;height:30px;background:#fffdf4dc;border:2px solid #fff;border-radius:7px;box-shadow:0 2px 8px #142b2666;color:#184733;font-size:21px;font-weight:900}
+.selected-photo .selection-check{background:#f1ca72;border-color:#fff;color:#19372b}
+.gallery-card-state{gap:6px;justify-content:space-between;align-items:center}.lineup-toggle{font-size:11px;padding:5px 7px;min-height:26px;box-shadow:none;border:1px solid #b5c8b6;background:transparent;border-radius:6px}.lineup-toggle.in-game{background:#dae9d8;color:#205137;border-color:#b1cdb0}.gallery-tools>.muted{font-size:13px}
+@media(max-width:700px){.selection-toolbar{position:static;padding:12px}.selection-toolbar button{font-size:12px;padding:8px 10px}.selection-check{width:26px;height:26px;top:6px;left:6px}.gallery-card-state{align-items:flex-start;flex-direction:column}}

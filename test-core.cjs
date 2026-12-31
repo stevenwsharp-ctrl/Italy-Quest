@@ -56,3 +56,15 @@ console.log('PASS: round inclusion, saved photo names, legacy quiz defaults');
  assert.equal(vm.runInContext('deck.length',dropCtx),4);
  console.log('PASS: global drop auto-import, queued second batch, gameplay protection');
 })().catch(e=>{console.error(e);process.exitCode=1});
+// Gallery selection is distinct from inclusion and stays attached to round
+// objects across reorder. Deleting all photos must preserve text-only rounds.
+run("deck=[normalized({photo:'data:image/jpeg;base64,AAAA',question:'Rome',enabled:true}),normalized({photo:'data:image/jpeg;base64,BBBB',question:'Venice',enabled:false}),normalized({question:'Text round',kind:'text',aliases:'Italy'})];selectPhoto(deck[0]);selectPhoto(deck[1])");
+assert.equal(run('selectedPhotoRounds.size'),2);assert.equal(run('activeDeck().length'),2);
+run('selectPhoto(deck[1]);[deck[0],deck[1]]=[deck[1],deck[0]]');
+assert.equal(run('selectedPhotoRounds.has(deck[1])'),true);
+assert.equal(run('removePhotoRounds([...selectedPhotoRounds])'),1);
+assert.equal(run('deck.length'),2);assert.equal(run('deck[0].question'),'Venice');
+assert.equal(run('removePhotoRounds(photoEntries().map(x=>x.q))'),1);
+assert.equal(run('deck.length'),1);assert.equal(run('deck[0].question'),'Text round');
+assert.equal(run('selectedPhotoRounds.size'),0);
+console.log('PASS: multi-photo selection, reorder, selected deletion, delete-all preserves text rounds');
