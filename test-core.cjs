@@ -119,3 +119,18 @@ const score=run(`players['${a}'].score`);run('judgeDrawing()');assert.equal(run(
 assert(run('publicState().answer').includes('Marco'));
 assert(!JSON.stringify(run('publicState()')).includes(good));
 console.log('PASS: separate sketch round, compact network payload, hidden scores, one-by-one reveal gate, accuracy and bonus points');
+
+assert.equal(run('speedPoints(true,25000,25000)'),1000);
+assert.equal(run('speedPoints(true,20000,25000)'),820);
+assert.equal(run('speedPoints(true,12500,25000)'),550);
+assert.equal(run('speedPoints(true,0,25000)'),100);
+assert.equal(run('speedPoints(true,-250,25000)'),100);
+assert.equal(run('speedPoints(false,25000,25000)'),0);
+// A fast correct answer outranks a slow correct answer using server receipt time.
+run("deck=structuredClone(defaults).slice(0,1);drawingEnabled=false;phase='lobby';round=-1;answers={};players={};mode='internet'");
+run(`handle({type:'join',id:'${a}',name:'Fast'});handle({type:'join',id:'${b}',name:'Slow'});advance();handle({type:'answer',id:'${a}',round:0,value:1,receivedAt:deadline-20000});handle({type:'answer',id:'${b}',round:0,value:1,receivedAt:deadline-5000})`);
+assert.equal(run(`answers['${a}'].points`),820);
+assert.equal(run(`answers['${b}'].points`),280);
+assert.equal(run('fastestCorrect().name'),'Fast');
+assert.equal(run('fastestCorrect().elapsedMs'),5000);
+console.log('PASS: 90% speed-dependent correct-answer scoring, fastest-correct ranking and server receipt time');
