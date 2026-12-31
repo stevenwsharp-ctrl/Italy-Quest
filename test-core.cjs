@@ -30,3 +30,29 @@ assert.equal(run("normalized({enabled:false,photoName:'Roma.jpg'}).enabled"),fal
 assert.equal(run("normalized({photoName:'Roma.jpg'}).photoName"),'Roma.jpg');
 assert.equal(run('normalized({}).enabled'),true);
 console.log('PASS: round inclusion, saved photo names, legacy quiz defaults');
+
+// Test a desktop file drop on the home screen, automatic navigation,
+// and additional batches arriving while the importer is processing.
+(async()=>{
+ const dummyApp={dataset:{view:'home'}};
+ const overlay={classList:{add(){},remove(){}}};
+ const toastEl={style:{},textContent:''};
+ const handlers={};
+ const dropCtx=vm.createContext({console,URLSearchParams,structuredClone,crypto:require('node:crypto').webcrypto,localStorage:{getItem:()=>null,setItem(){}},document:{querySelector(s){return s==='#app'?dummyApp:s==='#dropOverlay'?overlay:s==='#toast'?toastEl:null}},window:{addEventListener:(name,fn)=>{handlers[name]=fn}},location:{search:''},setInterval(){},setTimeout(){return 1},clearTimeout(){},Date,Math});
+ vm.runInContext(script,dropCtx);
+ vm.runInContext("editor=()=>{role='editor';app.dataset.view='editor'};renderEdits=()=>{};renderGallery=()=>{};saveDeck=async()=>true;photoData=async()=> 'data:image/jpeg;base64,AAAA';deck=[];installGlobalDrop()",dropCtx);
+ const evt={dataTransfer:{types:['Files'],files:[{name:'Rome.JPG',type:'image/jpeg'},{name:'Florence.png',type:'image/png'}]},preventDefault(){this.prevented=true},stopPropagation(){}};
+ handlers.drop(evt);
+ assert.equal(evt.prevented,true);
+ assert.equal(dummyApp.dataset.view,'editor');
+ await new Promise(r=>setImmediate(r));
+ assert.equal(vm.runInContext('deck.length',dropCtx),2);
+ assert.equal(vm.runInContext('deck[1].photoName',dropCtx),'Florence.png');
+ const queue=vm.runInContext("bulkUpload([{name:'Napoli.jpg',type:'image/jpeg'}]);bulkUpload([{name:'Sicilia.jpg',type:'image/jpeg'}]);",dropCtx);
+ await queue;await new Promise(r=>setImmediate(r));
+ assert.equal(vm.runInContext('deck.length',dropCtx),4);
+ dummyApp.dataset.view='host';handlers.drop(evt);
+ await new Promise(r=>setImmediate(r));
+ assert.equal(vm.runInContext('deck.length',dropCtx),4);
+ console.log('PASS: global drop auto-import, queued second batch, gameplay protection');
+})().catch(e=>{console.error(e);process.exitCode=1});
