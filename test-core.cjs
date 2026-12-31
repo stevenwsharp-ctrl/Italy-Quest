@@ -291,3 +291,25 @@ assert(run("referenceArt('david').includes('CC BY 3.0')"));
 assert(run("DAVID_CONTOURS[0].length")>100);
 assert.equal(run("drawingAccuracy(DAVID_REFERENCE,'david')"),100);
 console.log('PASS: switchable colors, connected flood fill, full flag wire round-trip, randomized image tiles and detailed David reference');
+
+// The flag drawing challenge must not reveal the answer in the header,
+// browser tab or adjacent paint swatches.
+assert.equal(run("flagChallenge('flag','question')"),true);
+assert.equal(run("flagChallenge('flag','reveal')"),true);
+assert.equal(run("flagChallenge('flag','finished')"),false);
+assert.equal(run("flagChallenge('david','question')"),false);
+assert(!run("brand(true)").includes('class="flag"'));
+assert(run("brand(false)").includes('class="flag"'));
+assert(!run("head('',true)").includes('Italian flag'));
+assert(run("head()").includes('Italian flag'));
+assert.equal(run("FLAG_PALETTE_ORDER.slice().sort().join()"),'1,2,3,4,5,6');
+assert(!run("FLAG_PALETTE_ORDER.join()").includes('1,2,3'));
+assert.equal(run("resetFlag();drawColor"),6);
+const fakeIcon={href:'original-flag',getAttribute(){return this.href},setAttribute(k,val){this.href=val}};
+const oldQuery=ctx.document.querySelector;
+ctx.document.querySelector=s=>s==='link[rel="icon"]'?fakeIcon:null;
+run("head('',true)");assert.notEqual(fakeIcon.href,'original-flag');
+run("head('',true)");assert.notEqual(fakeIcon.href,'original-flag');
+run("head()");assert.equal(fakeIcon.href,'original-flag');
+ctx.document.querySelector=oldQuery;
+console.log('PASS: flag privacy and normal branding restoration');
