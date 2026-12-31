@@ -30,7 +30,7 @@ function context(id,fetch){
  const document={querySelector:s=>{if(!elements.has(s))elements.set(s,{style:{},append(){},dataset:{}});return elements.get(s)},createElement:()=>({}),head:{append(){}}};
  const ctx=vm.createContext({document,localStorage:{getItem:k=>k==='italy-player'?id:null,setItem(){}},location:{search:'',origin:'https://stevenwsharp-ctrl.github.io',pathname:'/Italy-Quest/'},URLSearchParams,crypto:webcrypto,structuredClone,console,setTimeout,clearTimeout,setInterval,clearInterval,Date,fetch,AbortSignal});
  vm.runInContext(game,ctx);
- vm.runInContext("hostRender=()=>{};playerRender=()=>{};showConnecting=()=>{};deck=deck.slice(0,1);",ctx);
+ vm.runInContext("hostRender=()=>{};playerRender=()=>{};showConnecting=()=>{};deck=[deck[0],newRound('draw-italy'),newRound('draw-flag'),newRound('draw-david'),deck[1]];",ctx);
  return s=>vm.runInContext(s,ctx)
 }
 async function until(fn){for(let i=0;i<60;i++){if(fn())return;await new Promise(r=>setTimeout(r,100))}throw Error('Timed out waiting for room sync')}
@@ -55,6 +55,17 @@ async function until(fn){for(let i=0;i<60;i++){if(fn())return;await new Promise(
  assert.equal(p('state.answer'),'Gallery time!');
  h('drawIndex=1;judgeDrawing()');await until(()=>p("state.answer==='Winner: Marco'"));
  assert(h('drawGallery[0].accuracy')>80);assert(p('state.players.find(x=>x.id===playerId).last')>800);
+ h('advance()');await until(()=>p("drawStateType(state)==='flag'")&&q("drawStateType(state)==='flag'"));
+ await Promise.all([p("sendAnswer(encodeDrawing([Object.assign([[.1,.3],[.3,.7]],{color:1}),Object.assign([[.4,.3],[.4,.7]],{color:2}),Object.assign([[.6,.3],[.6,.7]],{color:3})]))"),q("sendAnswer(encodeDrawing([Object.assign([[.1,.3],[.6,.7]],{color:4})]))")]);
+ await until(()=>h("drawStage==='gallery'")&&p("state.phase==='reveal'"));
+ assert.equal(h('Object.values(answers)[0].sketch[0].color'),1);
+ h('drawIndex=1;judgeDrawing()');await until(()=>p("state.answer==='Winner: Marco'"));
+ h('advance()');await until(()=>p("drawStateType(state)==='david'")&&q("drawStateType(state)==='david'"));
+ await Promise.all([p('sendAnswer(encodeDrawing(DAVID_REFERENCE))'),q('sendAnswer(encodeDrawing([[[0,0],[1,1]]]))')]);
+ await until(()=>h("drawStage==='gallery'")&&p("state.phase==='reveal'"));
+ h('drawIndex=1;judgeDrawing()');await until(()=>p("state.answer==='Winner: Marco'"));
+ h('advance()');await until(()=>p("state.round===4&&state.phase==='question'")&&q("state.round===4&&state.phase==='question'"));
+ assert.equal(p('state.total'),5);
  console.log('PASS: dedicated HTTPS room protocol, two independent players, quiz answer, drawing submissions, gallery and judging'+(process.env.ROOM_WORKER?' (actual Worker + SQLite)':' (mock transport)'));
  }finally{for(const r of [h,p,q])r("role='';stopOnline()")}
 })().catch(e=>{console.error(e);process.exitCode=1});

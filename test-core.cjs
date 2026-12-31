@@ -92,7 +92,7 @@ console.log('PASS: 51-photo migration, exactly 3 question cards, first photo dis
 
 // Drawing challenge is separate from the editable photo lineup, and uses
 // the existing max-160-character answer protocol for both network modes.
-run("deck=structuredClone(defaults).slice(0,1);drawingEnabled=true;phase='lobby';round=-1;answers={};players={};drawStage='';drawingScored=false");
+run("deck=[structuredClone(defaults)[0],newRound('draw-italy')];drawingEnabled=true;phase='lobby';round=-1;answers={};players={};drawStage='';drawingScored=false");
 run(`handle({type:'join',id:'${a}',name:'Marco'});handle({type:'join',id:'${b}',name:'Giulia'});advance();reveal();advance()`);
 assert.equal(run('isDrawing()'),true);
 assert.equal(run('publicState().total'),2);
@@ -153,3 +153,26 @@ assert.equal(run("rankShift([{score:800,last:800},{score:600,last:0}],{score:600
 assert.equal(run("rankMood([{score:20},{score:10}],{score:10,correct:false})"),'sad');
 assert.equal(run("rankMood([{score:20},{score:10}],{score:20,correct:true},true)"),'champion');
 console.log('PASS: eight characters, legacy nicknames, secure bounded wire format, ties, rank movement and reactions');
+
+// All round types share a single order; migration adds the requested three
+// drawing challenges without losing selected photographs or question settings.
+run("deck=migrateLineup([normalized({question:'Photo 1',photo:'data:image/jpeg;base64,AAAA',enabled:true,selectionMode:true,options:['A','B','C','D']}),normalized({question:'Photo 2',photo:'data:image/jpeg;base64,BBBB',enabled:true,selectionMode:true,options:['A','B','C','D']})])");
+assert.equal(run('gameTotal()'),5);assert.equal(run('activeDeck().filter(drawingType).length'),3);
+assert.equal(run('migrateLineup(deck).length'),5);
+run("moveTo(2,1)");assert.equal(run('activeDeck()[1].drawType'),'italy');assert.equal(run('activeDeck()[2].question'),'Photo 2');
+run("setPhotoMode(deck[0],'appearing')");
+assert.equal(run('deck[0].seconds'),20);assert.equal(run('deck[0].kind'),'choice');assert.equal(run('valid(deck[0])'),true);
+assert.equal(run('photoBlur(20000)'),52);assert.equal(run('photoBlur(0)'),0);assert(run('photoBlur(10000)')<52&&run('photoBlur(10000)')>0);
+assert.equal(run("valid(newRound('appearing'))"),false);
+assert.equal(run("drawingAccuracy(DAVID_REFERENCE,'david')"),100);
+const colorGood=run("(()=>{let strokes=[[[.1,.3],[.3,.3],[.3,.7],[.1,.7]],[[.3,.3],[.5,.3],[.5,.7],[.3,.7]],[[.5,.3],[.7,.3],[.7,.7],[.5,.7]]];strokes.forEach((s,i)=>s.color=i+1);return encodeDrawing(strokes)})()");
+assert(colorGood.startsWith('C:'));assert(colorGood.length<=160);
+assert.equal(run(`decodeDrawing('${colorGood}')[1].color`),2);
+assert(run(`drawingAccuracy(decodeDrawing('${colorGood}'),'flag')`)>run(`(()=>{const s=decodeDrawing('${colorGood}');s.forEach(l=>l.color=4);return drawingAccuracy(s,'flag')})()`));
+run("phase='lobby';round=-1;answers={};drawStage='';advance();reveal();advance()");
+assert.equal(run('isDrawing()'),true);assert.equal(run('publicState().round'),1);assert.equal(run('publicState().total'),5);
+run('reveal();judgeDrawing();advance()');assert.equal(run('isDrawing()'),false);assert.equal(run('publicState().question'),'Photo 2');
+run('reveal();advance()');assert.equal(run('currentQuestion().drawType'),'flag');assert.equal(run('drawingScored'),false);
+run('reveal();judgeDrawing();advance()');assert.equal(run('currentQuestion().drawType'),'david');assert.equal(run('drawingScored'),false);
+run('reveal();judgeDrawing();advance()');assert.equal(run('phase'),'finished');
+console.log('PASS: mixed interleaved round order, persistent 3 challenges, appearing photo timer, colored flag payload and per-drawing reset');
