@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 ROOT = Path(__file__).resolve().parent
 ROOMS = {}
 LOCK = threading.RLock()
-STATIC = {'/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/game.js': 'game.js', '/qr.js': 'qr.js'}
+STATIC = {'/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/game.js': 'game.js', '/qr.js': 'qr.js', '/relay.js': 'relay.js'}
 def lan_ip():
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
@@ -118,3 +118,4 @@ def main():
     except KeyboardInterrupt:print('\nGame stopped.')
     finally:server.server_close()
 if __name__=='__main__':main()
+
