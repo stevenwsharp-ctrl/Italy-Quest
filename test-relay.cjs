@@ -1,52 +1,57 @@
-const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),{webcrypto}=require('node:crypto');
-const sockets=new Set(),wire=[],text=new TextDecoder();
-const getBody=a=>{let i=1;while(a[i++]&128);return a.slice(i)};
-const readStr=(a,i)=>{let n=a[i]*256+a[i+1];return [text.decode(a.slice(i+2,i+2+n)),i+2+n]};
-class FakeSocket {
- constructor(url,protocol){assert.equal(protocol,'mqtt');this.readyState=0;this.subs=[];sockets.add(this);setTimeout(()=>{if(this.readyState===0){this.readyState=1;this.onopen?.()}},2)}
- emit(a){setTimeout(()=>{if(this.readyState===1)this.onmessage?.({data:Uint8Array.from(a).buffer})},1)}
- send(a){let p=getBody(a),kind=a[0]>>4;
- if(kind===1)this.emit([0x20,2,0,0]);
- if(kind===8){let i=2;while(i<p.length){let [topic,next]=readStr(p,i);this.subs.push(topic);i=next+1}this.emit([0x90,2+this.subs.length,p[0],p[1],...this.subs.map(()=>0)])}
- if(kind===3){wire.push(Buffer.from(a));let [topic]=readStr(p,0);for(const s of sockets)if(s.subs.includes(topic))s.emit(a)}
- if(kind===12)this.emit([0xd0,0]);
- }
- close(){this.readyState=3;sockets.delete(this);this.onclose?.()}
+// Dedicated HTTPS multiplayer integration. For the real Worker, set
+// ROOM_WORKER=/path/to/worker/index.js (Node 22+ and its sibling drizzle schema).
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path'),{webcrypto}=require('node:crypto');
+const game=fs.readFileSync('game.js','utf8').replace(/setInterval\(tick,200\);[\s\S]*$/,'');
+const rooms=new Map();
+function mock(req){
+ const u=new URL(req.url),p=u.pathname.split('/').pop(),data=req.body?req.json():Promise.resolve({});
+ return data.then(d=>{
+  const code=d.room||u.searchParams.get('room'),r=rooms.get(code),reply=(v,status=200)=>new Response(JSON.stringify(v),{status});
+  if(p==='create'){rooms.set(code,{key:d.secret,state:null,queue:[],dedupe:new Set()});return reply({ok:true})}
+  if(!r)return reply({error:'Room missing'},404);
+  if(p==='state'){if(d.secret!==r.key)return reply({},403);r.state=d.state;return reply({ok:true})}
+  if(p==='view')return reply({state:r.state});
+  if(p==='host'){if(req.headers.get('X-Host-Secret')!==r.key)return reply({},403);return reply({messages:r.queue.filter(m=>m.seq>Number(u.searchParams.get('after'))),cursor:r.queue.length})}
+  if(p==='message'){const m=d.message,k=m.type+':'+m.id+':'+(m.round??'');if(m.type==='answer'&&(typeof m.value==='string'&&m.value.length>160||r.state?.phase!=='question'||r.state.round!==m.round))return reply({error:'Invalid answer'},400);if(!r.dedupe.has(k)){r.dedupe.add(k);r.queue.push({...m,receivedAt:Date.now(),seq:r.queue.length+1})}return reply({ok:true})}
+  if(p==='end'){rooms.delete(code);return reply({ok:true})}
+  return reply({},404)
+ })
 }
-const relay=fs.readFileSync('relay.js','utf8'),game=fs.readFileSync('game.js','utf8').replace(/setInterval\(tick,200\);[\s\S]*$/,'');
-function context(id){
- const app={dataset:{},querySelectorAll:()=>[],innerHTML:''};
- const elements=new Map([['#app',app]]);
+async function getFetch(){
+ if(!process.env.ROOM_WORKER)return (url,opts)=>mock(new Request(url,opts));
+ const worker=(await import(require('node:url').pathToFileURL(process.env.ROOM_WORKER))).default;
+ const db=new (require('node:sqlite').DatabaseSync)(':memory:');
+ db.exec(fs.readFileSync(path.resolve(path.dirname(process.env.ROOM_WORKER),'../drizzle/0000_rooms.sql'),'utf8'));
+ const env={DB:{prepare(sql){return {bind(...args){const s=db.prepare(sql);return {run:async()=>({meta:{changes:Number(s.run(...args).changes)}}),first:async()=>s.get(...args),all:async()=>({results:s.all(...args)})}}}}}};
+ return (url,opts)=>worker.fetch(new Request(url,opts),env)
+}
+function context(id,fetch){
+ const app={dataset:{},querySelectorAll:()=>[],innerHTML:''},elements=new Map([['#app',app]]);
  const document={querySelector:s=>{if(!elements.has(s))elements.set(s,{style:{},append(){},dataset:{}});return elements.get(s)},createElement:()=>({}),head:{append(){}}};
- const localStorage={getItem:k=>k==='italy-player'?id:null,setItem(){}};
- const cx=vm.createContext({document,localStorage,location:{search:'',origin:'https://example.test',pathname:'/'},URLSearchParams,crypto:webcrypto,WebSocket:FakeSocket,TextEncoder,TextDecoder,structuredClone,console,setTimeout,clearTimeout,setInterval,clearInterval,Date});
- cx.window=cx;vm.runInContext(relay,cx);vm.runInContext(game,cx);
- vm.runInContext("hostRender=()=>{};playerRender=()=>{};showConnecting=()=>{};loadPeer=()=>Promise.reject(Error('direct blocked'));",cx);
- return cx;
+ const ctx=vm.createContext({document,localStorage:{getItem:k=>k==='italy-player'?id:null,setItem(){}},location:{search:'',origin:'https://stevenwsharp-ctrl.github.io',pathname:'/Italy-Quest/'},URLSearchParams,crypto:webcrypto,structuredClone,console,setTimeout,clearTimeout,setInterval,clearInterval,Date,fetch,AbortSignal});
+ vm.runInContext(game,ctx);
+ vm.runInContext("hostRender=()=>{};playerRender=()=>{};showConnecting=()=>{};deck=deck.slice(0,1);",ctx);
+ return s=>vm.runInContext(s,ctx)
 }
-const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(fn){for(let i=0;i<60;i++){if(fn())return;await new Promise(r=>setTimeout(r,100))}throw Error('Timed out waiting for room sync')}
 (async()=>{
- const h=context('aaaaaaaaaaaaaaaaaaaaaaaa'),p=context('bbbbbbbbbbbbbbbbbbbbbbbb'),q=context('cccccccccccccccccccccccc');
- await vm.runInContext('startHost()',h);const room=vm.runInContext('room',h);
- for(const [cx,name] of [[p,'Steven'],[q,'Giulia']])vm.runInContext(`room='${room}';playerName='${name}'`,cx);
- await Promise.all([vm.runInContext('startPlayer()',p),vm.runInContext('startPlayer()',q)]);
- assert.equal(vm.runInContext('Object.keys(players).length',h),2);
- assert.equal(vm.runInContext("state.players.find(x=>x.id===playerId).name",p),'Steven');
- vm.runInContext('advance()',h);await wait(40);
- assert.equal(vm.runInContext('state.phase',p),'question');
- assert.equal(vm.runInContext('state.phase',q),'question');
- await Promise.all([vm.runInContext('sendAnswer(1)',p),vm.runInContext('sendAnswer(0)',q)]);
- await wait(100);
- assert.equal(vm.runInContext('phase',h),'reveal');
- assert(vm.runInContext('players["bbbbbbbbbbbbbbbbbbbbbbbb"].score',h)>=500);
- assert.equal(vm.runInContext('players["cccccccccccccccccccccccc"].score',h),0);
- assert.equal(vm.runInContext('state.phase',p),'reveal');
- assert(wire.every(x=>!x.includes('Steven')&&!x.includes('Venice')));
- // Repeated join messages are idempotent; rejoining does not wipe a score.
- await vm.runInContext('sendOnlineJoin()',p);await wait(40);
- assert.equal(vm.runInContext('Object.keys(players).length',h),2);
- // Ending the host and players releases all sockets and timers.
- for(const x of [h,p,q])vm.runInContext("role='';stopOnline()",x);
- assert.equal(sockets.size,0);
- console.log('PASS: host + 2 independent player contexts; direct WebRTC disabled; encrypted relay joins, questions, answers, scoring, duplicate join, cleanup.');
-})().catch(e=>{console.error(e);process.exit(1)});
+ const fetch=await getFetch(),h=context('a'.repeat(24),fetch),p=context('b'.repeat(24),fetch),q=context('c'.repeat(24),fetch);
+ try{
+ await h('startHost()');const room=h('room');
+ for(const [r,name] of [[p,'Marco'],[q,'Giulia']])r(`room='${room}';playerName='${name}'`);
+ await Promise.all([p('startPlayer()'),q('startPlayer()')]);
+ assert.equal(h('Object.keys(players).length'),2);
+ h('advance()');await until(()=>p("state.phase==='question'")&&q("state.phase==='question'"));
+ await Promise.all([p('sendAnswer(1)'),q('sendAnswer(0)')]);
+ await until(()=>h("phase==='reveal'")&&p("state.phase==='reveal'"));
+ assert(p('state.players.find(x=>x.id===playerId).score')>=500);
+ h('advance()');await until(()=>p('isDrawState(state)')&&q('isDrawState(state)'));
+ await Promise.all([p('sendAnswer(encodeDrawing(REFERENCE))'),q('sendAnswer(encodeDrawing([[[0,0],[1,1],[0,1]]]))')]);
+ await until(()=>h("drawStage==='gallery'")&&p("state.phase==='reveal'"));
+ assert.equal(h('drawGallery.length'),2);
+ assert.equal(p('state.answer'),'Gallery time!');
+ h('drawIndex=1;judgeDrawing()');await until(()=>p("state.answer==='Winner: Marco'"));
+ assert(h('drawGallery[0].accuracy')>80);assert(p('state.players.find(x=>x.id===playerId).last')>800);
+ console.log('PASS: dedicated HTTPS room protocol, two independent players, quiz answer, drawing submissions, gallery and judging'+(process.env.ROOM_WORKER?' (actual Worker + SQLite)':' (mock transport)'));
+ }finally{for(const r of [h,p,q])r("role='';stopOnline()")}
+})().catch(e=>{console.error(e);process.exitCode=1});

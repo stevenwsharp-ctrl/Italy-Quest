@@ -10,7 +10,7 @@ A photo party quiz for a TV and everyone's phones. Build your own game with phot
 4. Connect your Mac to the TV with HDMI. Choose **Full screen** in the lobby. Players scan the QR or visit the join link.
 5. Start the game when everyone is connected.
 
-Online multiplayer uses a dedicated hosted HTTPS room server. Players can connect over Wi-Fi or cellular internet; no account or app is required. This replaces the unreliable peer-to-peer and public relay services. The server receives only live game questions, nickname, score and answers. Photos and the saved quiz stay on the host browser. Use nicknames, not sensitive details; anyone with the room code can see the active round. Rooms expire after four hours of inactivity or are deleted when the host ends the game. Keep the host tab open and create a new room after refreshing. For reliable private offline play, use the Mac launcher below.
+Online multiplayer uses a dedicated hosted HTTPS room server. Players can connect over Wi-Fi or cellular internet; no account or app is required. This replaces the unreliable peer-to-peer and public relay services. The server receives only live game questions, nickname, score, answers and compact drawing submissions. Photos and the saved quiz stay on the host browser. Use nicknames, not sensitive details; anyone with the room code can see the active round. Rooms expire after four hours of inactivity or are deleted when the host ends the game. Keep the host tab open and create a new room after refreshing. For reliable private offline play, use the Mac launcher below.
 
 ## Reliable offline / same-Wi-Fi mode (recommended for the party)
 
@@ -32,11 +32,18 @@ The editor supports photo upload (JPEG, PNG, WebP; HEIC depends on browser suppo
 
 Correct answers earn 500 points plus up to 500 points based on speed. Write-in answers are case- and accent-insensitive, with punctuation normalized. The host can reveal early; all responses or timer expiry also trigger reveal. Answers lock once. The host advances manually. Guests can join late and refresh the page to rejoin with their saved nickname; keep the host tab open (a host reload ends its in-memory game). This is a casual game for trusted guests, not an anti-cheat tournament.
 
+## Round 2 — Draw Italy from memory
+
+Enabled by default on the host setup screen (turn it off if you want only the quiz). After the last question, click **Round 2: Draw Italy**. Players draw with their fingers, can undo/clear, and submit a sketch; the timer defaults to 60 seconds and can be adjusted. Unsubmitted nonempty sketches are automatically sent near the deadline. The host sees submission counts without a map or any drawings until the drawing phase ends.
+
+The host advances through each drawing on the TV, with scores hidden. After the last drawing, **Judge the drawings** compares the sketches against a simplified north-up reference outline including Sicily and Sardinia. The scoring algorithm compares outline coverage and precision after normalizing position and scale; it's an approximation, not professional cartography. Accuracy earns up to 1,000 bonus points. The winner, reference outline, and ranked scores appear before overall final rankings. Equal accuracy scores tie. Sketches use the existing HTTPS multiplayer connection and are transmitted as compact, simplified vectors. With the drawing challenge active, select no more than 149 quiz questions.
+
 ## Files
 
 - `index.html`, `style.css`, `game.js`: browser game and quiz editor.
 - `qr.js`: vendored QRCode for JavaScript, Copyright 2009 Kazuhiko Arase, MIT licensed, adapted from qrcode-terminal.
-- `relay.js`: legacy relay implementation; no longer loaded by the online game.\n- `server.py`: offline LAN relay.
+- `relay.js`: legacy relay implementation; no longer loaded by the online game.
+- `server.py`: offline LAN relay.
 - `Start-Italy-Quest.command`: optional Mac launcher.
 
 No build process required.

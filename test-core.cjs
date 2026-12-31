@@ -2,7 +2,7 @@ const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/st
 const ctx=vm.createContext({console,URLSearchParams,structuredClone,crypto:require('node:crypto').webcrypto,localStorage:{getItem:()=>null,setItem(){}},document:{querySelector:()=>null},location:{search:''},setInterval(){},Date,Math});
 let script=fs.readFileSync('game.js','utf8').replace(/\(async\(\)=>\{await detect\(\);await loadDeck\(\);[\s\S]*?\}\)\(\);\s*$/,'');
 vm.runInContext(script,ctx);
-vm.runInContext("hostRender=()=>{};publish=()=>{};role='host';room='TEST23';",ctx);
+vm.runInContext("hostRender=()=>{};publish=()=>{};role='host';room='TEST23';drawingEnabled=false;",ctx);
 const run=s=>vm.runInContext(s,ctx);
 const a='a'.repeat(24),b='b'.repeat(24);
 run(`handle({type:'join',id:'${a}',name:'Marco'});handle({type:'join',id:'${b}',name:'Giulia'});advance()`);
@@ -89,3 +89,33 @@ assert.equal(run('removePhotoRounds(photoEntries().map(x=>x.q))'),48);
 assert.equal(run('deck.length'),4);
 assert.equal(run('activeDeck().length'),0);
 console.log('PASS: 51-photo migration, exactly 3 question cards, first photo display, retained settings, ordering, deletion');
+
+// Drawing challenge is separate from the editable photo lineup, and uses
+// the existing max-160-character answer protocol for both network modes.
+run("deck=structuredClone(defaults).slice(0,1);drawingEnabled=true;phase='lobby';round=-1;answers={};players={};drawStage='';drawingScored=false");
+run(`handle({type:'join',id:'${a}',name:'Marco'});handle({type:'join',id:'${b}',name:'Giulia'});advance();reveal();advance()`);
+assert.equal(run('isDrawing()'),true);
+assert.equal(run('publicState().total'),2);
+assert.equal(run('publicState().question'),run('DRAW_PROMPT'));
+assert.equal(run('publicState().kind'),'text');
+assert.equal(run('publicState().answer'),'');
+assert.equal(run('drawingAccuracy(REFERENCE)'),100);
+assert(run('drawingAccuracy([[[0,0],[1,1]]])')<65);
+const good=run('encodeDrawing(REFERENCE)'),bad=run('encodeDrawing([[[0,0],[1,1],[1,0],[0,0]]])');
+assert(good.length<=160);
+assert(run('drawingAccuracy(decodeDrawing(encodeDrawing(REFERENCE)))')>80);
+assert.equal(run("decodeDrawing('D:bad!')"),null);
+run(`handle({type:'answer',id:'${a}',round:1,value:'${good}'});handle({type:'answer',id:'${a}',round:1,value:'${bad}'});handle({type:'answer',id:'${b}',round:1,value:'${bad}'})`);
+assert.equal(run('drawStage'),'gallery');
+assert.equal(run('drawGallery.length'),2);
+assert.equal(run(`players['${a}'].score`),0);
+assert.equal(run('publicState().players[0].last'),undefined);
+run('judgeDrawing()');assert.equal(run('drawStage'),'gallery');
+run('drawIndex=1;judgeDrawing()');
+assert.equal(run('drawStage'),'judged');
+assert.equal(run('drawGallery[0].name'),'Marco');
+assert(run(`players['${a}'].score>players['${b}'].score`));
+const score=run(`players['${a}'].score`);run('judgeDrawing()');assert.equal(run(`players['${a}'].score`),score);
+assert(run('publicState().answer').includes('Marco'));
+assert(!JSON.stringify(run('publicState()')).includes(good));
+console.log('PASS: separate sketch round, compact network payload, hidden scores, one-by-one reveal gate, accuracy and bonus points');
