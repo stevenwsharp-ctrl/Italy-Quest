@@ -233,3 +233,23 @@ assert.equal(run(`answers['${a}'].correct`),true);
 assert(run(`answers['${a}'].points`)>100);
 assert.equal(run(`answers['${b}'].points`),0);
 console.log('PASS: appearing photo typed answers, editor selector, persistence, hidden answers, aliases and speed scoring');
+
+// The gallery and workshop must allow more than 20 active entries.
+run("saveDeck=async()=>true;deck=Array.from({length:51},(_,i)=>normalized({question:'Photo '+i,photo:'data:image/jpeg;base64,AAAA',kind:'text',aliases:'Roma',enabled:false,selectionMode:true,lineupVersion:4}));deck.forEach(selectPhoto)");
+assert.equal(run('activeDeck().length'),51);
+assert.equal(run('addRound("draw-italy",20)'),true);
+assert.equal(run('activeDeck().length'),52);
+assert.equal(run('activeDeck()[21].drawType'),'italy');
+run("moveTo(21,51);renderEdits()");
+assert.equal(run('activeDeck()[51].drawType'),'italy');
+assert.equal((editList.innerHTML.match(/data-i="/g)||[]).length,52);
+assert(editList.innerHTML.includes('Round 52'));
+run("deck=Array.from({length:LIBRARY_LIMIT},()=>normalized({...defaults[0],lineupVersion:4}));round=-1;phase='lobby';answers={};advance()");
+assert.equal(run('publicState().total'),150);
+for(let i=0;i<150;i++){
+ assert.equal(run('round'),i);assert.equal(run('phase'),'question');
+ run('reveal();advance()');
+}
+assert.equal(run('phase'),'finished');
+assert.equal(run('publicState().total'),150);
+console.log('PASS: 51 photo selections, insertion and rearrangement beyond round 20, full 150-round game progression');
