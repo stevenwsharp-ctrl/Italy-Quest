@@ -137,7 +137,19 @@ console.log('PASS: 90% speed-dependent correct-answer scoring, fastest-correct r
 
 // Character metadata survives the room server's existing nickname field and
 // cannot introduce markup. Rankings use competition ranking with shared ties.
-assert.equal(run('AVATARS.length'),8);
+assert.equal(run('AVATARS.length'),58);
+assert.equal(run('EXTRA_AVATARS.length'),50);
+assert.equal(run('new Set(AVATARS.map(a=>a.id)).size'),58);
+assert.equal(run('new Set(EXTRA_AVATARS.map(a=>a.art)).size'),50);
+assert.equal(run("AVATARS.every(a=>unpackName(packName('Marco',a.id)).avatar===a.id)"),true);
+assert.equal(run("AVATARS.every(a=>packName('123456789012345678901234567890',a.id).length===24)"),true);
+assert.equal(run("filteredAvatars('Landmarks').length"),10);
+assert.equal(run("filteredAvatars('Kitchen').length"),18);
+assert.equal(run("filteredAvatars('All','Vespa')[0].id"),'vespa');
+assert.equal(run("filteredAvatars('Nature','polpo')[0].id"),'octopus');
+assert.equal(run("filteredAvatars('Landmarks','no result').length"),0);
+assert.equal(run("EXTRA_AVATARS.every(a=>mascot(a.id,'happy','large').includes('mascot-art')&&mascot(a.id,'sad','large').includes('mascot-sad'))"),true);
+assert(run("avatarWorkshop().includes('58 to discover')"));
 for(const id of ['pizza','espresso','gelato','lemon','tomato','olive','ravioli','cannoli']){
  assert.equal(run(`unpackName(packName('Marco','${id}')).avatar`),id);
  assert.equal(run(`unpackName(packName('Marco','${id}')).name`),'Marco');
@@ -152,7 +164,7 @@ assert.equal(run("rankShift([{score:800,last:800},{score:600,last:0}],{score:800
 assert.equal(run("rankShift([{score:800,last:800},{score:600,last:0}],{score:600,last:0})"),-1);
 assert.equal(run("rankMood([{score:20},{score:10}],{score:10,correct:false})"),'sad');
 assert.equal(run("rankMood([{score:20},{score:10}],{score:20,correct:true},true)"),'champion');
-console.log('PASS: eight characters, legacy nicknames, secure bounded wire format, ties, rank movement and reactions');
+console.log('PASS: 58 characters, legacy nicknames, secure bounded wire format, ties, rank movement and reactions');
 
 // All round types share a single order; migration adds the requested three
 // drawing challenges without losing selected photographs or question settings.
@@ -162,7 +174,7 @@ assert.equal(run('migrateLineup(deck).length'),5);
 run("moveTo(2,1)");assert.equal(run('activeDeck()[1].drawType'),'italy');assert.equal(run('activeDeck()[2].question'),'Photo 2');
 run("setPhotoMode(deck[0],'appearing')");
 assert.equal(run('deck[0].seconds'),20);assert.equal(run('deck[0].kind'),'choice');assert.equal(run('valid(deck[0])'),true);
-assert.equal(run('photoBlur(20000)'),52);assert.equal(run('photoBlur(0)'),0);assert(run('photoBlur(10000)')<52&&run('photoBlur(10000)')>0);
+assert.equal(run('pixelPlan(20000).clear.length'),0);assert.equal(run('pixelPlan(0).clear.length'),96);assert(run('pixelPlan(10000).clear.length')>0&&run('pixelPlan(10000).clear.length')<96);assert.equal(run('pixelPlan(10000,7).clear.join()'),run('pixelPlan(10000,7).clear.join()'));assert.notEqual(run('pixelPlan(10000,7).clear.join()'),run('pixelPlan(10000,8).clear.join()'));
 assert.equal(run("valid(newRound('appearing'))"),false);
 assert.equal(run("drawingAccuracy(DAVID_REFERENCE,'david')"),100);
 const colorGood=run("(()=>{let strokes=[[[.1,.3],[.3,.3],[.3,.7],[.1,.7]],[[.3,.3],[.5,.3],[.5,.7],[.3,.7]],[[.5,.3],[.7,.3],[.7,.7],[.5,.7]]];strokes.forEach((s,i)=>s.color=i+1);return encodeDrawing(strokes)})()");
@@ -259,3 +271,23 @@ for(let i=0;i<150;i++){
 assert.equal(run('phase'),'finished');
 assert.equal(run('publicState().total'),150);
 console.log('PASS: 51 photo selections, insertion and rearrangement beyond round 20, full 150-round game progression');
+
+// The true fill bucket paints a connected region, retaining all color changes.
+run("resetFlag();flagPaintLine(flagBoard,[7,0],[7,13],2);flagPaintLine(flagBoard,[14,0],[14,13],3);flagFlood(flagBoard,0,0,1);flagFlood(flagBoard,8,0,2);flagFlood(flagBoard,15,0,3)");
+assert.equal(run("flagBoard[0]"),1);
+assert.equal(run("flagBoard[8]"),2);
+assert.equal(run("flagBoard[20]"),3);
+assert.equal(run("flagCellsAccuracy(flagBoard)"),100);
+assert.equal(run("encodeFlag(flagBoard).length"),149);
+assert.equal(run("decodeDrawing(encodeFlag(flagBoard)).flagCells.join()"),run("flagBoard.join()"));
+assert.equal(run("drawingAccuracy(decodeDrawing(encodeFlag(flagBoard)),'flag')"),100);
+assert(run("sketchSVG(decodeDrawing(encodeFlag(flagBoard))).includes('#009246')"));
+assert(run("sketchSVG(decodeDrawing(encodeFlag(flagBoard))).includes('#ffffff')"));
+assert(run("sketchSVG(decodeDrawing(encodeFlag(flagBoard))).includes('#ce2b37')"));
+run("saveFlagUndo();flagFlood(flagBoard,0,0,4);flagBoard=flagUndo.pop()");
+assert.equal(run("flagBoard[0]"),1);
+assert(run("referenceArt('david').includes('assets/david-reference.jpg')"));
+assert(run("referenceArt('david').includes('CC BY 3.0')"));
+assert(run("DAVID_CONTOURS[0].length")>100);
+assert.equal(run("drawingAccuracy(DAVID_REFERENCE,'david')"),100);
+console.log('PASS: switchable colors, connected flood fill, full flag wire round-trip, randomized image tiles and detailed David reference');

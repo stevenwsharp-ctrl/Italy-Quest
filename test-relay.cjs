@@ -38,11 +38,11 @@ async function until(fn){for(let i=0;i<60;i++){if(fn())return;await new Promise(
  const fetch=await getFetch(),h=context('a'.repeat(24),fetch),p=context('b'.repeat(24),fetch),q=context('c'.repeat(24),fetch);
  try{
  await h('startHost()');const room=h('room');
- for(const [r,name] of [[p,'Marco'],[q,'Giulia']])r(`room='${room}';playerName='${name}';playerAvatar='${name==='Marco'?'gelato':'espresso'}'`);
+ for(const [r,name] of [[p,'Marco'],[q,'Giulia']])r(`room='${room}';playerName='${name}';playerAvatar='${name==='Marco'?'swallow':'espresso'}'`);
  await Promise.all([p('startPlayer()'),q('startPlayer()')]);
  assert.equal(h('Object.keys(players).length'),2);
- assert.equal(h('Object.values(players).find(p=>p.name==="Marco").avatar'),'gelato');
- assert.equal(q('state.players.find(p=>p.name==="Marco").avatar'),'gelato');
+ assert.equal(h('Object.values(players).find(p=>p.name==="Marco").avatar'),'swallow');
+ assert.equal(q('state.players.find(p=>p.name==="Marco").avatar'),'swallow');
  assert.equal(p('state.players.find(p=>p.id===playerId).name'),'Marco');
  h('advance()');await until(()=>p("state.phase==='question'")&&q("state.phase==='question'"));
  await Promise.all([p('sendAnswer(1)'),q('sendAnswer(0)')]);
@@ -56,9 +56,9 @@ async function until(fn){for(let i=0;i<60;i++){if(fn())return;await new Promise(
  h('drawIndex=1;judgeDrawing()');await until(()=>p("state.answer==='Winner: Marco'"));
  assert(h('drawGallery[0].accuracy')>80);assert(p('state.players.find(x=>x.id===playerId).last')>800);
  h('advance()');await until(()=>p("drawStateType(state)==='flag'")&&q("drawStateType(state)==='flag'"));
- await Promise.all([p("sendAnswer(encodeDrawing([Object.assign([[.1,.3],[.3,.7]],{color:1}),Object.assign([[.4,.3],[.4,.7]],{color:2}),Object.assign([[.6,.3],[.6,.7]],{color:3})]))"),q("sendAnswer(encodeDrawing([Object.assign([[.1,.3],[.6,.7]],{color:4})]))")]);
+ await Promise.all([p("resetFlag();flagPaintLine(flagBoard,[7,0],[7,13],2);flagPaintLine(flagBoard,[14,0],[14,13],3);flagFlood(flagBoard,0,0,1);flagFlood(flagBoard,8,0,2);flagFlood(flagBoard,15,0,3);sendAnswer(encodeFlag(flagBoard))"),q("sendAnswer(encodeDrawing([Object.assign([[.1,.3],[.6,.7]],{color:4})]))")]);
  await until(()=>h("drawStage==='gallery'")&&p("state.phase==='reveal'"));
- assert.equal(h('Object.values(answers)[0].sketch[0].color'),1);
+ assert.equal(h('Object.values(answers).find(a=>a.sketch.flagCells).sketch.flagCells[0]'),1);
  h('drawIndex=1;judgeDrawing()');await until(()=>p("state.answer==='Winner: Marco'"));
  h('advance()');await until(()=>p("drawStateType(state)==='david'")&&q("drawStateType(state)==='david'"));
  await Promise.all([p('sendAnswer(encodeDrawing(DAVID_REFERENCE))'),q('sendAnswer(encodeDrawing([[[0,0],[1,1]]]))')]);

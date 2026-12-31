@@ -123,3 +123,54 @@ button{border-radius:10px;letter-spacing:-.02em;box-shadow:0 2px 0 #173a2723;min
 .selection-mark{flex:0 0 25px;display:grid;place-items:center;font-weight:900;font-size:22px}
 .choice[aria-pressed=true] .selection-mark{color:#17613e}
 .multi-instruction{font-weight:800;color:#17613e}
+
+/* Fifty original silhouette illustrations share the expressive mascot rig. */
+.mascot-custom .mascot-art{position:absolute;inset:0;width:100%;height:100%;z-index:2;overflow:visible;pointer-events:none;filter:drop-shadow(1px 2px 0 #293e3020)}
+.mascot-custom .mascot-face{left:calc(var(--fx,50%) - 15%);top:var(--fy,45%);width:30%;height:25%}
+.mascot-custom .mascot-face .eye{width:23%;height:35%;border:1px solid #fffaf080}
+.mascot-custom .mascot-face .mouth{height:24%;width:28%;left:36%;top:55%}
+.mascot-custom.mascot-sad .mascot-face .mouth{height:17%;top:72%;background:transparent}
+.mascot-custom.mascot-happy .mascot-face .mouth,.mascot-custom.mascot-champion .mascot-face .mouth,.mascot-custom.mascot-proud .mascot-face .mouth{width:36%;height:33%;left:32%}
+.avatar-fieldset{min-inline-size:0}
+.avatar-fieldset legend{display:flex;align-items:baseline;flex-wrap:wrap;gap:7px}
+.avatar-fieldset legend small{font-weight:600;font-size:12px}
+.avatar-selected{display:flex;align-items:center;gap:12px;padding:8px 13px;background:linear-gradient(135deg,#e5eedb,#f9e7c3);border:1px solid #c8d6bb;border-radius:15px;min-height:98px}
+.avatar-selected .mascot-medium{--size:100px}
+.avatar-selected div{min-width:0;display:grid;gap:3px;flex:1}
+.avatar-selected strong{font-size:clamp(19px,4.5vw,24px);line-height:1.07}
+.avatar-selected small{font-size:11px;letter-spacing:.07em;font-weight:800;color:#3b6957}
+.avatar-selected p{font-size:14px;color:#526346;line-height:1.3}
+.avatar-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.75fr);gap:7px;margin:6px 0 5px}
+.avatar-tools label{font-size:12px;min-width:0;margin:2px 0;display:grid;gap:4px}
+.avatar-tools input,.avatar-tools select{width:100%;min-width:0;font-size:14px;padding:9px}
+.avatar-random{grid-column:1/-1;padding:9px;font-size:13px;color:#205e42;border-color:#b6c8ad}
+.avatar-count{font-size:12px;color:#526c5a;font-weight:700;margin:8px 0 6px}
+.avatar-picker{max-height: min(420px,43dvh);overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#9bb69e #e9ecdf;scrollbar-width:thin;padding:4px 5px 6px 2px;align-content:start;border:1px solid #e0e4d5;border-radius:13px}
+.avatar-choice{min-height:140px;scroll-margin:5px;padding:9px 5px;gap:4px}
+.avatar-choice .mascot-picker{--size:88px}
+.avatar-choice strong{font-size:13px;overflow-wrap:anywhere}
+.avatar-choice small{font-size:11px;line-height:1.25;max-width:16ch}
+.empty-avatars{grid-column:1/-1;text-align:center;padding:24px 10px;color:#64776a}
+@media(min-width:450px){.avatar-picker{grid-template-columns:repeat(3,minmax(0,1fr))}.avatar-choice{min-height:148px}}
+@media(max-width:360px){.avatar-selected .mascot-medium{--size:76px}.avatar-choice .mascot-picker{--size:75px}.avatar-tools input,.avatar-tools select{font-size:13px}}
+
+/* Flag studio: generously sized touch targets and a true 3:2 paint area. */
+.flag-controls{display:grid;gap:6px;padding:9px;background:#f2f3e7;border:1px solid #d9dfce;border-radius:13px}
+.flag-controls .row{gap:5px;flex-wrap:wrap;font-size:13px}
+.flag-tool-toggle{display:flex;gap:4px}
+.flag-tool-toggle button{font-size:12px;min-height:38px;padding:8px 11px;border:1px solid #b9c7ad;box-shadow:none}
+.flag-tool-toggle button[aria-pressed=true]{background:#205d42;color:white;border-color:#205d42}
+.flag-controls .draw-palette{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.flag-controls .draw-palette button{min-width:0;min-height:54px;padding:4px 1px;font-size:10px;touch-action:manipulation}
+.flag-controls .draw-palette button[aria-pressed=true]{outline:2px solid #205d42;outline-offset:1px}
+.draw-phone canvas.flag-pad{aspect-ratio:3/2;max-width:100%;max-height:52dvh;height:auto;image-rendering:pixelated;touch-action:none;border:2px solid #8ba793}
+.flag-art{aspect-ratio:3/2;max-height:45vh;width:min(100%,75vh);height:auto;border-radius:5px}
+.photo .pixel-source{display:none!important}
+.photo .pixel-photo{display:block;width:100%;height:auto;max-height:68vh;object-fit:contain;image-rendering:auto}
+@media(max-width:800px){.photo .pixel-photo{max-height:45vh}}
+
+.david-reference{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;align-items:start}
+.david-reference figure{margin:0;display:grid;gap:4px;justify-items:center;min-width:0}
+.david-reference figure .sketch-art,.david-photo{display:block;width:100%;height: min(37vh,350px);max-height:37vh;object-fit:contain}
+.david-reference figcaption{font-size:12px;font-weight:800;color:#536a5e;text-align:center}
+.david-credit{font-size:11px;text-align:center;line-height:1.35}
