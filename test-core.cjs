@@ -176,3 +176,36 @@ run('reveal();advance()');assert.equal(run('currentQuestion().drawType'),'flag')
 run('reveal();judgeDrawing();advance()');assert.equal(run('currentQuestion().drawType'),'david');assert.equal(run('drawingScored'),false);
 run('reveal();judgeDrawing();advance()');assert.equal(run('phase'),'finished');
 console.log('PASS: mixed interleaved round order, persistent 3 challenges, appearing photo timer, colored flag payload and per-drawing reset');
+
+// Existing save format remains compatible, and new choices survive normalization.
+assert.equal(run("correctChoices(normalized(defaults[0])).join('')"),'1');
+run("deck=[normalized({...defaults[0],reveal:'',correctChoices:[0,2],choiceMode:'all'})];round=-1;phase='lobby';answers={};advance()");
+assert.equal(run("publicState().question.startsWith(ALL_PREFIX)"),true);
+assert.equal(run("publicState().correct"),null);
+assert.equal(run("publicState().answer"),'');
+assert.equal(run("publicState().options.length"),4);
+assert.equal(run("scoreChoice(deck[0],'M:AC')"),true);
+assert.equal(run("scoreChoice(deck[0],'M:A')"),false);
+assert.equal(run("scoreChoice(deck[0],'M:ABC')"),false);
+assert.equal(run("scoreChoice(deck[0],0)"),null);
+assert.equal(run("scoreChoice(deck[0],'M:AA')"),false);
+assert(run("choiceControls(publicState()).includes('submitChoices')"));
+run(`handle({type:'answer',id:'${a}',round:0,value:'M:AC'});handle({type:'answer',id:'${b}',round:0,value:'M:A'})`);
+assert.equal(run("phase"),'reveal');
+assert.equal(run("shownAnswer(publicState())"),'Rome · Florence');
+assert.equal(run(`answers['${a}'].correct`),true);
+assert.equal(run(`answers['${b}'].points`),0);
+run("deck[0].choiceMode='any';round=-1;phase='lobby';advance()");
+assert.equal(run("allState(publicState())"),false);
+run(`handle({type:'answer',id:'${a}',round:0,value:0});handle({type:'answer',id:'${b}',round:0,value:2})`);
+assert.equal(run("phase"),'reveal');
+assert.equal(run(`answers['${a}'].correct&&answers['${b}'].correct`),true);
+run("toggleCorrect(deck[0],0,false);toggleCorrect(deck[0],2,false)");
+assert.equal(run("!!valid(deck[0])"),false);
+assert.equal(run("correctChoices(normalized(deck[0])).length"),0);
+run("toggleCorrect(deck[0],1,true);toggleCorrect(deck[0],3,true);renderEdits()");
+assert(editList.innerHTML.includes('type="checkbox" data-field="correct" value="1" checked'));
+assert(editList.innerHTML.includes('type="checkbox" data-field="correct" value="3" checked'));
+assert(editList.innerHTML.includes('Any one correct answer earns points'));
+assert.equal(run("correctChoices(normalized(JSON.parse(JSON.stringify(deck[0])))).join('')"),'13');
+console.log('PASS: multiple answer checkboxes, legacy compatibility, exact-match and any-answer rules, hidden correct answers, scoring, and persistence');
