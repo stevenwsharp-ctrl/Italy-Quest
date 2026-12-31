@@ -134,3 +134,22 @@ assert.equal(run(`answers['${b}'].points`),280);
 assert.equal(run('fastestCorrect().name'),'Fast');
 assert.equal(run('fastestCorrect().elapsedMs'),5000);
 console.log('PASS: 90% speed-dependent correct-answer scoring, fastest-correct ranking and server receipt time');
+
+// Character metadata survives the room server's existing nickname field and
+// cannot introduce markup. Rankings use competition ranking with shared ties.
+assert.equal(run('AVATARS.length'),8);
+for(const id of ['pizza','espresso','gelato','lemon','tomato','olive','ravioli','cannoli']){
+ assert.equal(run(`unpackName(packName('Marco','${id}')).avatar`),id);
+ assert.equal(run(`unpackName(packName('Marco','${id}')).name`),'Marco');
+ assert.equal(run(`packName('123456789012345678901234567890','${id}').length`),24);
+ assert(run(`mascot('${id}','happy','large')`).includes('mascot-'+id));
+}
+assert.equal(run("unpackName('Legacy').name"),'Legacy');
+assert.equal(run("unpackName('Legacy').avatar"),'pizza');
+assert.equal(run("rankOf([{score:1000},{score:1000},{score:500}],{score:1000})"),1);
+assert.equal(run("rankOf([{score:1000},{score:1000},{score:500}],{score:500})"),3);
+assert.equal(run("rankShift([{score:800,last:800},{score:600,last:0}],{score:800,last:800})"),1);
+assert.equal(run("rankShift([{score:800,last:800},{score:600,last:0}],{score:600,last:0})"),-1);
+assert.equal(run("rankMood([{score:20},{score:10}],{score:10,correct:false})"),'sad');
+assert.equal(run("rankMood([{score:20},{score:10}],{score:20,correct:true},true)"),'champion');
+console.log('PASS: eight characters, legacy nicknames, secure bounded wire format, ties, rank movement and reactions');

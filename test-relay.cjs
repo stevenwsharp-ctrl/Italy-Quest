@@ -38,9 +38,12 @@ async function until(fn){for(let i=0;i<60;i++){if(fn())return;await new Promise(
  const fetch=await getFetch(),h=context('a'.repeat(24),fetch),p=context('b'.repeat(24),fetch),q=context('c'.repeat(24),fetch);
  try{
  await h('startHost()');const room=h('room');
- for(const [r,name] of [[p,'Marco'],[q,'Giulia']])r(`room='${room}';playerName='${name}'`);
+ for(const [r,name] of [[p,'Marco'],[q,'Giulia']])r(`room='${room}';playerName='${name}';playerAvatar='${name==='Marco'?'gelato':'espresso'}'`);
  await Promise.all([p('startPlayer()'),q('startPlayer()')]);
  assert.equal(h('Object.keys(players).length'),2);
+ assert.equal(h('Object.values(players).find(p=>p.name==="Marco").avatar'),'gelato');
+ assert.equal(q('state.players.find(p=>p.name==="Marco").avatar'),'gelato');
+ assert.equal(p('state.players.find(p=>p.id===playerId).name'),'Marco');
  h('advance()');await until(()=>p("state.phase==='question'")&&q("state.phase==='question'"));
  await Promise.all([p('sendAnswer(1)'),q('sendAnswer(0)')]);
  await until(()=>h("phase==='reveal'")&&p("state.phase==='reveal'"));

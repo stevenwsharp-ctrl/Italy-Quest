@@ -38,6 +38,10 @@ Enabled by default on the host setup screen (turn it off if you want only the qu
 
 The host advances through each drawing on the TV, with scores hidden. After the last drawing, **Judge the drawings** compares the sketches against a simplified north-up reference outline including Sicily and Sardinia. The scoring algorithm compares outline coverage and precision after normalizing position and scale; it's an approximation, not professional cartography. Accuracy earns up to 1,000 bonus points. The winner, reference outline, and ranked scores appear before overall final rankings. Equal accuracy scores tie. Sketches use the existing HTTPS multiplayer connection and are transmitted as compact, simplified vectors. With the drawing challenge active, select no more than 149 quiz questions.
 
+## Characters & live rankings
+
+Guests select one of eight original animated Italian food mascots at the nickname screen. The same character follows the player into the lobby, quiz, drawing gallery and final podium; the choice is remembered on that device. Incorrect or missed answers trigger disappointed reactions; correct answers trigger celebration. The host can select **Show rankings** after each quiz answer reveal for a dedicated TV scoreboard with live ranks, points gained and rank movement. Players see their own rank on their controller. Tied scores share the same rank; the overall winner (or tied winners) is shown with a celebratory podium. Reduced-motion preferences are respected. Nicknames are limited to 23 characters to carry the character selection through the existing room protocol.
+
 ## Files
 
 - `index.html`, `style.css`, `game.js`: browser game and quiz editor.
