@@ -38,7 +38,7 @@ Correct answers earn 100 points plus up to 900 points based on speed, decreasing
 
 Every selected photo, multiple-choice question, write-in question, and drawing challenge counts as one round. The game lineup has a 20-round target and supports shorter practice games. A compact list shows the actual order. Drag its handle or select a destination round number to reorder; use **Insert round here** between rows to add any type. Removing a round from the lineup does not delete its photo or settings. Existing quizzes retain their selected photos and gain the three drawing rounds on first migration; if already over 20, remove some rounds before starting.
 
-Each selected image offers **Instant photo** or **Appearing Photo**. The latter locks the question to multiple choice and 20 seconds; the TV uses a continuously decreasing blur while players guess. Correct guesses still earn more points the sooner they arrive, and the clear photo appears at reveal. Photos remain on the host device.
+Each selected image offers **Instant photo** or **Appearing Photo**. The latter locks the timer to 20 seconds; choose either **Multiple choice** or **Type the answer**. For typed guesses, enter accepted answer variants separated by `|` (for example, Rome | Roma). The TV uses a continuously decreasing blur while players guess. Correct guesses still earn more points the sooner they arrive, and the clear photo appears at reveal. Photos remain on the host device.
 
 ## Drawing rounds
 

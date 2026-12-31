@@ -209,3 +209,27 @@ assert(editList.innerHTML.includes('type="checkbox" data-field="correct" value="
 assert(editList.innerHTML.includes('Any one correct answer earns points'));
 assert.equal(run("correctChoices(normalized(JSON.parse(JSON.stringify(deck[0])))).join('')"),'13');
 console.log('PASS: multiple answer checkboxes, legacy compatibility, exact-match and any-answer rules, hidden correct answers, scoring, and persistence');
+
+// Appearing Photo is an independent reveal mode, not an answer type.
+run("deck=[normalized({question:'Name the location',photo:'data:image/jpeg;base64,AAAA',kind:'text',photoMode:'appearing',aliases:'Florence | Firenze',seconds:45,lineupVersion:4})];renderEdits()");
+assert.equal(run("deck[0].kind"),'text');
+assert.equal(run("deck[0].seconds"),20);
+assert.equal(run("!!valid(deck[0])"),true);
+assert(editList.innerHTML.includes('<select data-field="kind" aria-label="Answer type">'));
+assert(editList.innerHTML.includes('<option value="text" selected>Type the answer'));
+assert(editList.innerHTML.includes('Accepted answers'));
+run("setPhotoMode(deck[0],'instant');setPhotoMode(deck[0],'appearing')");
+assert.equal(run("deck[0].kind"),'text');
+assert.equal(run("normalized(JSON.parse(JSON.stringify(deck[0]))).kind"),'text');
+run("round=-1;phase='lobby';answers={};advance()");
+assert.equal(run("publicState().question"),'Appearing Photo · Name the location');
+assert.equal(run("publicState().kind"),'text');
+assert.equal(run("publicState().options.length"),0);
+assert.equal(run("publicState().answer"),'');
+assert.equal(run("publicState().seconds"),20);
+run(`handle({type:'answer',id:'${a}',round:0,value:'FIRÉNZE'});handle({type:'answer',id:'${b}',round:0,value:'Rome'})`);
+assert.equal(run("phase"),'reveal');
+assert.equal(run(`answers['${a}'].correct`),true);
+assert(run(`answers['${a}'].points`)>100);
+assert.equal(run(`answers['${b}'].points`),0);
+console.log('PASS: appearing photo typed answers, editor selector, persistence, hidden answers, aliases and speed scoring');
