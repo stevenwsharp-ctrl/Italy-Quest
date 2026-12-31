@@ -15,3 +15,18 @@ assert.equal(run('phase'),'reveal');assert.equal(run(`answers['${a}'].correct`),
 run('advance();reveal();advance()');assert.equal(run('phase'),'finished');
 const qrContext=vm.createContext({window:{}});vm.runInContext(fs.readFileSync('qr.js','utf8'),qrContext);const QR=qrContext.window.LocalQRCode;const q=new QR(-1,1);q.addData('https://stevenwsharp-ctrl.github.io/Italy-Quest/?room=ABC123');q.make();assert(q.getModuleCount()>20);
 console.log('PASS: joins, hidden answers, duplicate prevention, scoring, typed accents, rounds, QR matrix');
+
+// Selecting only specific photos must exclude archived/incomplete rounds
+// from scoring, totals, and reveal order without deleting the editor data.
+run("deck=structuredClone(defaults);deck[0].enabled=false;deck[2].enabled=false;phase='lobby';round=-1;answers={};advance()");
+assert.equal(run('activeDeck().length'),2);
+assert.equal(run('publicState().total'),2);
+assert.equal(run('publicState().question'),'Which city is home to the Colosseum?');
+run('reveal();advance()');
+assert.equal(run('publicState().question'),'Which Italian city is closely associated with the modern pizza?');
+run('reveal();advance()');assert.equal(run('phase'),'finished');
+assert.equal(run('deck.length'),4);
+assert.equal(run("normalized({enabled:false,photoName:'Roma.jpg'}).enabled"),false);
+assert.equal(run("normalized({photoName:'Roma.jpg'}).photoName"),'Roma.jpg');
+assert.equal(run('normalized({}).enabled'),true);
+console.log('PASS: round inclusion, saved photo names, legacy quiz defaults');
