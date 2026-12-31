@@ -10,7 +10,7 @@ A photo party quiz for a TV and everyone's phones. Build your own game with phot
 4. Connect your Mac to the TV with HDMI. Choose **Full screen** in the lobby. Players scan the QR or visit the join link.
 5. Start the game when everyone is connected.
 
-Online multiplayer tries two routes simultaneously: direct PeerJS/WebRTC and an encrypted WebSocket relay. The relay uses the free public EMQX test broker; game messages are encrypted in the browser with a room-code-derived key and are not retained by the app. The short code is designed for casual play with trusted guests, not sensitive or confidential data. Do not use real names or private details in your questions. Photos stay on the host device. Public services are best-effort and may be blocked by network restrictions. Test with your actual Wi-Fi and phones before the party. If online connection fails, use the offline Mac mode below. Keep the host tab open, create a new room after refreshing, and have guests use that room’s QR or code. No guest accounts are required.
+Online multiplayer uses a dedicated hosted HTTPS room server. Players can connect over Wi-Fi or cellular internet; no account or app is required. This replaces the unreliable peer-to-peer and public relay services. The server receives only live game questions, nickname, score and answers. Photos and the saved quiz stay on the host browser. Use nicknames, not sensitive details; anyone with the room code can see the active round. Rooms expire after four hours of inactivity or are deleted when the host ends the game. Keep the host tab open and create a new room after refreshing. For reliable private offline play, use the Mac launcher below.
 
 ## Reliable offline / same-Wi-Fi mode (recommended for the party)
 
@@ -36,7 +36,7 @@ Correct answers earn 500 points plus up to 500 points based on speed. Write-in a
 
 - `index.html`, `style.css`, `game.js`: browser game and quiz editor.
 - `qr.js`: vendored QRCode for JavaScript, Copyright 2009 Kazuhiko Arase, MIT licensed, adapted from qrcode-terminal.
-- `relay.js`: encrypted, best-effort online relay fallback (no photos sent).\n- `server.py`: offline LAN relay.
+- `relay.js`: legacy relay implementation; no longer loaded by the online game.\n- `server.py`: offline LAN relay.
 - `Start-Italy-Quest.command`: optional Mac launcher.
 
 No build process required.
