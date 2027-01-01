@@ -77,3 +77,10 @@ In **Build your quiz**, choose any gallery photo and select **GIF Reaction** fro
 - Each vote gives the creator one point on the regular game scoreboard. The highest-voted entry or entries win the round; ties share the win. No extra speed points apply. In practice mode, vote scores are shown but do not affect the main scoreboard.
 
 GIF links are shared only in the live room once the host reveals the gallery, and the photo is shared during the round. The game displays links to GIF sources, including Wikimedia Commons creator and license details. Choose party-friendly GIFs. External GIF searches and playback depend on the respective providers; the integrated search is Wikimedia Commons rather than the GIPHY API, which would require an API key.
+
+## Private builder test on a phone (no room)
+
+- On the device where you built your quiz, open **Build your quiz → Test quiz** to play the current selected lineup without creating or joining a room. To test one configured round, use **Test round** on that round's settings card. You can also select **Test quiz** from the home screen or host setup.
+- The solo view combines the normal phone controls with the photo, correct answer and reveal that normally appear on the TV. Timers and scoring work locally. Use the round selector, **Previous round**, **Retry this round**, or **Next round** to check any part of your quiz. Missing or incomplete rounds must be corrected before they can be tested.
+- To test on a different phone, export the quiz from the builder, transfer the JSON file to your phone, open Italy Quest, select **Test quiz → Import quiz to test**, and select the file. This imports only the test session and does not replace the quiz saved on your phone.
+- All test rounds, choices and score previews stay on the device. No room or multiplayer messages are created; the saved builder data is unchanged. GIF searches still require internet, but GIF Reaction test rounds include animated demo reactions and simulated votes so the gallery and voting can be checked without other players.

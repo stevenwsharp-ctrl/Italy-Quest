@@ -367,3 +367,26 @@ run('finishGifVoting()');assert.equal(run(`players['${a}'].score`),1);
 assert.equal(run("newRound('gif').kind"),'gif');assert.equal(run("valid(newRound('gif'))"),false);
 assert(run("insertControl(0).includes('GIF Reaction')"));
 console.log('PASS: GIF round editor, private submission, reveal, vote eligibility, duplicate prevention, tie scoring and idempotent results');
+
+// Independent local preview: use the original synchronous public-state path.
+// Reuse actual game logic with DOM rendering stubbed; any API request fails.
+const soloContext=vm.createContext({console,URL,URLSearchParams,structuredClone,crypto:require('node:crypto').webcrypto,localStorage:{getItem:()=>null,setItem(){}},document:{querySelector:()=>null},location:{search:''},setInterval(){},clearTimeout(){},Date,Math});
+vm.runInContext(script,soloContext);
+const sr=s=>vm.runInContext(s,soloContext);
+sr("hostRender=()=>{};playerRender=()=>{};api=()=>{throw Error('Solo mode must never contact room server')};editor=()=>{};setup=()=>{};soloSetup=()=>{}");
+sr("deck=[normalized({...defaults[0],photo:'data:image/jpeg;base64,AAAA'}),normalized({kind:'text',question:'Name the capital',aliases:'Rome | Roma',seconds:30}),newRound('draw-italy'),newRound('draw-flag'),normalized({kind:'location',question:'Tap the target',photo:'data:image/jpeg;base64,AAAA',pin:{x:.5,y:.5,aspect:1},seconds:30,pinRadius:.1}),normalized({kind:'gif',question:'React!',photo:'data:image/jpeg;base64,AAAA',seconds:90}),normalized({...defaults[1],enabled:false})];");
+const original=sr('JSON.stringify(deck)');
+assert(sr("startSoloTest(activeDeck(),'editor')"));assert.equal(sr("gameTotal()"),6);assert.equal(sr("role"),'player');assert.equal(sr("room"),'SOLO');assert.equal(sr("state.phase"),'question');assert.equal(sr("state.round"),0);
+sr("sendAnswer(correctChoices(currentQuestion())[0])");assert.equal(sr("state.phase"),'reveal');assert(sr("players[playerId].score")>0);
+sr("soloJump(0)");assert.equal(sr("state.phase"),'question');assert.equal(sr("players[playerId].score"),0);sr("sendAnswer(correctChoices(currentQuestion())[0])");
+sr("advance();sendAnswer('Roma')");assert.equal(sr("state.phase"),'reveal');assert.equal(sr("answers[playerId].correct"),true);
+sr("advance();sendAnswer(encodeDrawing(REFERENCE))");assert.equal(sr("drawStage"),'gallery');sr("judgeDrawing()");assert.equal(sr("drawStage"),'judged');assert(sr("answers[playerId].points")>0);
+sr("advance();{const board=new Uint8Array(FLAG_SIZE);for(let y=0;y<FLAG_H;y++)for(let x=0;x<FLAG_W;x++)board[y*FLAG_W+x]=x<7?1:x<14?2:3;sendAnswer(encodeFlag(board))}");assert.equal(sr("drawStage"),'gallery');sr("judgeDrawing()");assert(sr("answers[playerId].points")>0);
+sr("advance();sendAnswer('P:500,500')");assert.equal(sr("state.phase"),'reveal');assert.equal(sr("answers[playerId].correct"),true);assert(sr("state.image.startsWith('data:image/')"));
+sr("advance();sendAnswer('demo:surprised')");assert.equal(sr("gifStage"),'gallery');assert.equal(sr("gifEntries.length"),3);sr("startGifVoting()");assert.equal(sr("gifStage"),'vote');assert.equal(sr("locked"),false);
+sr("sendAnswer(gifEntries.find(e=>e.demo).id,'vote')");assert.equal(sr("gifStage"),'results');assert.equal(sr("answers[playerId].points"),2);
+sr("advance()");assert.equal(sr("phase"),'finished');assert.equal(sr("Object.keys(soloTest.results).length"),6);
+assert.equal(sr('JSON.stringify(deck)'),original);sr("exitSolo()");assert.equal(sr("soloTest"),null);assert.equal(sr("gifURL('demo:surprised')"),'');
+assert.equal(sr('JSON.stringify(deck)'),original);
+assert(sr("startSoloTest([deck[1]],'editor')"));assert.equal(sr("gameTotal()"),1);sr("deadline=Date.now()-1;state.deadline=deadline;tick()");assert.equal(sr("phase"),'reveal');assert.equal(sr("players[playerId].score"),0);sr("exitSolo()");
+console.log('PASS: complete local solo quiz, every question type, timed reveal, demo voting, score reset on retry, single-round testing and zero multiplayer requests or saved-deck changes');
