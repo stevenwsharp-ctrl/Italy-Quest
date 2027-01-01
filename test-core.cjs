@@ -390,3 +390,18 @@ assert.equal(sr('JSON.stringify(deck)'),original);sr("exitSolo()");assert.equal(
 assert.equal(sr('JSON.stringify(deck)'),original);
 assert(sr("startSoloTest([deck[1]],'editor')"));assert.equal(sr("gameTotal()"),1);sr("deadline=Date.now()-1;state.deadline=deadline;tick()");assert.equal(sr("phase"),'reveal');assert.equal(sr("players[playerId].score"),0);sr("exitSolo()");
 console.log('PASS: complete local solo quiz, every question type, timed reveal, demo voting, score reset on retry, single-round testing and zero multiplayer requests or saved-deck changes');
+
+
+// Search picker and provider URL validation (no real API key needed).
+assert.equal(sr("quickReactionResults('denzel').length"),4);
+assert(sr("quickReactionResults('cat').length")>=3);
+assert(sr("quickReactionResults('funny reaction').length")>10);
+assert.equal(sr("quickReactionResults('unmatchedrandomword').length"),0);
+assert.equal(sr("cleanGiphyKey('bad key')"),'');
+assert(sr("gifPickerMarkup({}).includes('Quick Picks')"));
+assert(sr("gifPickerMarkup({gifSearchKey:'TestWebKey12345'}).includes('data-gif-mode=\"giphy\"')"));
+const rendition='https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExYWJj/AbCd123/200.gif?cid=abc&rid=200.gif&ct=g';
+assert.equal(sr(`gifURL('${rendition}')`),rendition);
+assert.equal(sr(`giphyResult({title:'test',images:{fixed_width:{url:'${rendition}',width:'200',height:'150'},downsized:{url:'${rendition}'}}}).url`),rendition);
+assert.equal(sr("gifURL('https://evil.example/giphy.gif')"),'');
+console.log('PASS: keyboard-style picker, Denzel and category search, optional GIPHY provider key, exact rendition URLs and URL validation');

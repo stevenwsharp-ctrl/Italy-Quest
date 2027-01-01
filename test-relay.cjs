@@ -12,7 +12,7 @@ function mock(req){
   if(p==='state'){if(d.secret!==r.key)return reply({},403);r.state=d.state;return reply({ok:true})}
   if(p==='view')return reply({state:r.state});
   if(p==='host'){if(req.headers.get('X-Host-Secret')!==r.key)return reply({},403);return reply({messages:r.queue.filter(m=>m.seq>Number(u.searchParams.get('after'))),cursor:r.queue.length})}
-  if(p==='message'){const m=d.message,k=m.type+':'+m.id+':'+(m.round??'');if(m.type==='answer'&&(typeof m.value==='string'&&m.value.length>160||r.state?.phase!=='question'||r.state.round!==m.round))return reply({error:'Invalid answer'},400);if(!r.dedupe.has(k)){r.dedupe.add(k);r.queue.push({...m,receivedAt:Date.now(),seq:r.queue.length+1})}return reply({ok:true})}
+  if(p==='message'){const m=d.message,k=m.type+':'+m.id+':'+(m.round??'');if(m.type==='answer'&&(typeof m.value==='string'&&m.value.length>(r.state?.kind==='gif'?1000:160)||r.state?.phase!=='question'||r.state.round!==m.round))return reply({error:'Invalid answer'},400);if(!r.dedupe.has(k)){r.dedupe.add(k);r.queue.push({...m,receivedAt:Date.now(),seq:r.queue.length+1})}return reply({ok:true})}
   if(p==='end'){rooms.delete(code);return reply({ok:true})}
   return reply({},404)
  })
@@ -28,7 +28,7 @@ async function getFetch(){
 function context(id,fetch){
  const app={dataset:{},querySelectorAll:()=>[],innerHTML:''},elements=new Map([['#app',app]]);
  const document={querySelector:s=>{if(!elements.has(s))elements.set(s,{style:{},append(){},dataset:{}});return elements.get(s)},createElement:()=>({}),head:{append(){}}};
- const ctx=vm.createContext({document,localStorage:{getItem:k=>k==='italy-player'?id:null,setItem(){}},location:{search:'',origin:'https://stevenwsharp-ctrl.github.io',pathname:'/Italy-Quest/'},URL,URLSearchParams,crypto:webcrypto,structuredClone,console,setTimeout,clearTimeout,setInterval,clearInterval,Date,fetch,AbortSignal});
+ const storage=new Map([['italy-player',id]]);const ctx=vm.createContext({document,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},location:{search:'',origin:'https://stevenwsharp-ctrl.github.io',pathname:'/Italy-Quest/'},URL,URLSearchParams,crypto:webcrypto,structuredClone,console,setTimeout,clearTimeout,setInterval,clearInterval,Date,fetch,AbortSignal});
  vm.runInContext(game,ctx);
  vm.runInContext("hostRender=()=>{};playerRender=()=>{};showConnecting=()=>{};deck=[deck[0],newRound('draw-italy'),newRound('draw-flag'),newRound('draw-david'),normalized({...deck[1],correctChoices:[0,2],choiceMode:'all',reveal:''}),normalized({...deck[3],correctChoices:[0,1],choiceMode:'any',reveal:''}),normalized({question:'Name the city',photo:'data:image/jpeg;base64,AAAA',kind:'text',photoMode:'appearing',aliases:'Rome | Roma',reveal:'Rome'})];while(deck.length<LIBRARY_LIMIT)deck.push(normalized({...defaults[0],lineupVersion:4}));",ctx);
  return s=>vm.runInContext(s,ctx)
@@ -136,17 +136,18 @@ async function until(fn){for(let i=0;i<60;i++){if(fn())return;await new Promise(
 
  // Run the full GIF submission/vote lifecycle on the same dedicated server.
  await h("api('end',{room,secret})");for(const r of [h,p,q])r("role='';stopOnline()");
- h("deck=[normalized({kind:'gif',question:'React to the photo!',photo:'data:image/png;base64,iVBORw0KGgo=',seconds:90})]");
+ h("deck=[normalized({kind:'gif',question:'React to the photo!',photo:'data:image/png;base64,iVBORw0KGgo=',seconds:90})];localStorage.setItem('italy-giphy-web-key','TestWebKey12345')");
  await h('startHost()');const gifRoom=h('room');
  for(const [r,name] of [[p,'Marco'],[q,'Giulia']])r(`room='${gifRoom}';playerName='${name}'`);
  await Promise.all([p('startPlayer()'),q('startPlayer()')]);
  h('advance()');await until(()=>p("state.gifStage==='submit'")&&q("state.gifStage==='submit'"));
- assert.equal(p('state.gifEntries.length'),0);
- await p("sendAnswer('https://media.giphy.com/media/AbCd123/giphy.gif')");
+ assert.equal(p('state.gifEntries.length'),0);assert.equal(p('state.gifSearchKey'),'TestWebKey12345');assert.equal(q('state.gifSearchKey'),'TestWebKey12345');
+ const providerURL='https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExYWJj/AbCd123/200.gif?cid=abc&rid=200.gif&ct=g';
+ await p(`sendAnswer('${providerURL}')`);
  await until(()=>p('state.players.find(x=>x.id===playerId).answered'));
  assert.equal(q('state.gifEntries.length'),0);
  await q("sendAnswer('https://media.giphy.com/media/ZzYy123/giphy.gif')");
- await until(()=>p("state.gifStage==='gallery'")&&q("state.gifStage==='gallery'"));assert.equal(p('state.gifEntries.length'),2);
+ await until(()=>p("state.gifStage==='gallery'")&&q("state.gifStage==='gallery'"));assert.equal(p('state.gifEntries.length'),2);assert.equal(p('state.gifSearchKey'),undefined);assert.equal(p(`state.gifEntries.some(e=>e.url==='${providerURL}')`),true);
  h('startGifVoting()');await until(()=>p("state.gifStage==='vote'")&&q("state.gifStage==='vote'"));
  assert.equal(p('locked'),false);assert.equal(q('locked'),false);assert.equal(p('state.gifEntries[0].votes'),undefined);
  const pid=p('playerId'),qid=q('playerId');

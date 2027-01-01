@@ -171,7 +171,7 @@ const playerRoundLabel=s=>s.practice?'Practice '+(s.round+1)+' / '+s.practiceCou
 function blank(){return normalized({question:'',seconds:30,options:['','','',''],correct:0,enabled:true,selectionMode:true})}
 function home(){role='';practiceDeck=[];sessionPinPhotos.clear();stopOnline();app.dataset.view='home';app.innerHTML=head()+'<section class="panel hero"><div><div class="eyebrow">IL GRANDE VIAGGIO</div><h1>Italy<br><em>Quest.</em></h1><p>One big screen. Everyone’s phone. How well do you know the places, people and stories behind the pictures?</p><div class="row"><button class="accent" id="host">Host a game →</button><button id="join">Join a game</button><button class="ghost" id="edit">Build your quiz</button><button id="soloHome">Test quiz</button></div><div class="home-drop-hint"><span class="drop-mini-icon">＋</span> Drag photos anywhere on this page to build your quiz.</div></div><div class="map-poster"><div class="map-title"><span>ITALIA</span><small>47° N — 36° N</small></div>'+italyMap()+'<div class="map-caption"><strong>La dolce vita.</strong><span>From the Alps to Sicily</span></div></div></section><footer>'+ (mode==='lan'?'Local Wi-Fi mode • no internet needed':'Online mode • dedicated room server')+'</footer>';$('#host').onclick=setup;$('#join').onclick=joinForm;$('#edit').onclick=editor;$('#soloHome').onclick=soloSetup}
 function setup(){app.dataset.view='setup';app.innerHTML=head('<button id="back" class="ghost">Home</button>')+'<section class="panel stack"><h2>Ready for game night?</h2><div class="grid2"><div class="panel stack"><h3>Your lineup</h3><div class="stat">'+activeDeck().length+' rounds</div><p class="muted">'+activeDeck().filter(q=>q.photoMode==='appearing').length+' appearing photos · '+activeDeck().filter(drawingType).length+' drawing challenges</p><button id="edit">Edit & arrange rounds</button><button id="soloSetup">Test quiz on this device</button></div><div class="panel stack"><h3>Connect your players</h3><p>Players join with their phones. Wi-Fi or cellular internet works in online mode.</p><button class="primary" id="start">Create room</button></div></div></section>';$('#back').onclick=home;$('#edit').onclick=editor;$('#soloSetup').onclick=()=>startSoloTest(activeDeck(),'setup');$('#start').onclick=async()=>{if(!activeDeck().length||!activeDeck().every(valid)){toast('Include at least one round and complete the answers for every included round.');editor();return}$('#start').disabled=true;$('#start').textContent='Creating room…';try{await startHost()}catch(e){role='';stopOnline();toast(e.message);setup()}}}
-function editor(){role='editor';app.dataset.view='editor';app.innerHTML=head('<button class="ghost" id="back">Home</button>')+'<section class="panel stack"><div class="row between"><div><div class="eyebrow">Quiz workshop</div><h2>Make it personal.</h2></div><div class="row"><button id="jumpOrder" class="primary">Arrange rounds ↓</button><button class="accent" id="soloEditor">Test quiz</button><button id="import">Import quiz</button><button id="export">Export quiz</button><input type="file" id="importFile" accept=".json,application/json" class="hidden"></div></div><p class="muted">Select the photos to play, choose their reveal mode, then arrange your rounds below. Photos stay on this device except Spot the Location and GIF Reaction images, which are shared with players during those rounds.</p><section id="gallery" class="photo-library"></section><section id="roundOrder" class="round-order"></section><div id="editList"></div><div class="toolbar row"><button class="primary" id="add">+ Add text question</button><button id="save">Save quiz</button><button class="accent" id="play">Play this quiz</button><button id="soloBottom">Test quiz on this device</button><button class="danger" id="reset">Restore sample</button></div></section>';$('#soloEditor').onclick=$('#soloBottom').onclick=()=>startSoloTest(activeDeck(),'editor');$('#jumpOrder').onclick=()=>$('#roundOrder').scrollIntoView({behavior:'smooth',block:'start'});$('#back').onclick=()=>{if(batchUploading){toast('Wait for the photo upload to finish.');return}saveDeck();home()};$('#add').onclick=()=>{if(addRound('choice'))$('#editList').lastElementChild.scrollIntoView({behavior:'smooth',block:'start'})};$('#save').onclick=async()=>{if(await saveDeck())toast('Quiz saved on this device.')};$('#play').onclick=async()=>{if(batchUploading){toast('Wait for the photo upload to finish.');return}await saveDeck();setup()};$('#reset').onclick=()=>{if(batchUploading){toast('Wait for the photo upload to finish.');return}if(confirm('Replace your current quiz with the sample? Export a copy first if needed.')){deck=sampleLineup();renderEdits();saveDeck()}};$('#export').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:4,title:'Italy Quest',rounds:deck})],{type:'application/json'}));a.download='italy-quest-quiz.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};$('#import').onclick=()=>{if(batchUploading){toast('Wait for the photo upload to finish.');return}$('#importFile').click()};$('#importFile').onchange=async e=>{try{let file=e.target.files[0];if(!file)return;if(file.size>250e6)throw Error('Quiz file is too large.');let obj=JSON.parse(await file.text());let rounds=Array.isArray(obj)?obj:obj.rounds;if(!Array.isArray(rounds)||rounds.length>LIBRARY_LIMIT)throw Error('Invalid quiz file.');deck=obj.version===4?rounds.map(normalized):migrateLineup(rounds.map(normalized));renderEdits();await saveDeck();toast('Quiz imported!')}catch(e){toast(e.message)}};renderEdits()}
+function editor(){role='editor';app.dataset.view='editor';app.innerHTML=head('<button class="ghost" id="back">Home</button>')+'<section class="panel stack"><div class="row between"><div><div class="eyebrow">Quiz workshop</div><h2>Make it personal.</h2></div><div class="row"><button id="jumpOrder" class="primary">Arrange rounds ↓</button><button class="accent" id="soloEditor">Test quiz</button><button id="import">Import quiz</button><button id="export">Export quiz</button><input type="file" id="importFile" accept=".json,application/json" class="hidden"></div></div><p class="muted">Select the photos to play, choose their reveal mode, then arrange your rounds below. Photos stay on this device except Spot the Location and GIF Reaction images, which are shared with players during those rounds.</p><details class="gif-provider-settings" id="gifProviderSettings"><summary>GIF search settings</summary><div class="stack"><p>Quick Picks works without an API key. For the full GIPHY search library, create a <a href="https://developers.giphy.com/" target="_blank" rel="noopener noreferrer">GIPHY Web API key</a> and save it below. This public browser key will be visible to players in the active GIF round; do not enter a password or private server key.</p><label for="gifApiKey">GIPHY Web API key (optional)</label><div class="gif-key-row"><input id="gifApiKey" type="password" autocomplete="off" placeholder="Enter your Web API key" value="'+esc(giphyWebKey())+'"><button id="gifSaveKey" class="primary">Save</button><button id="gifClearKey" class="ghost">Remove</button></div><small id="gifKeyState">'+(giphyWebKey()?'Full GIPHY search enabled for this host.':'Quick Picks + Commons search enabled.')+'</small></div></details><section id="gallery" class="photo-library"></section><section id="roundOrder" class="round-order"></section><div id="editList"></div><div class="toolbar row"><button class="primary" id="add">+ Add text question</button><button id="save">Save quiz</button><button class="accent" id="play">Play this quiz</button><button id="soloBottom">Test quiz on this device</button><button class="danger" id="reset">Restore sample</button></div></section>';$('#soloEditor').onclick=$('#soloBottom').onclick=()=>startSoloTest(activeDeck(),'editor');$('#gifSaveKey').onclick=()=>{const key=cleanGiphyKey($('#gifApiKey').value);if(!key){toast('Enter a valid GIPHY Web API key.');return}localStorage.setItem('italy-giphy-web-key',key);$('#gifKeyState').textContent='Full GIPHY search enabled for this host.';toast('GIF search key saved.')};$('#gifClearKey').onclick=()=>{localStorage.removeItem('italy-giphy-web-key');$('#gifApiKey').value='';$('#gifKeyState').textContent='Quick Picks + Commons search enabled.'};$('#jumpOrder').onclick=()=>$('#roundOrder').scrollIntoView({behavior:'smooth',block:'start'});$('#back').onclick=()=>{if(batchUploading){toast('Wait for the photo upload to finish.');return}saveDeck();home()};$('#add').onclick=()=>{if(addRound('choice'))$('#editList').lastElementChild.scrollIntoView({behavior:'smooth',block:'start'})};$('#save').onclick=async()=>{if(await saveDeck())toast('Quiz saved on this device.')};$('#play').onclick=async()=>{if(batchUploading){toast('Wait for the photo upload to finish.');return}await saveDeck();setup()};$('#reset').onclick=()=>{if(batchUploading){toast('Wait for the photo upload to finish.');return}if(confirm('Replace your current quiz with the sample? Export a copy first if needed.')){deck=sampleLineup();renderEdits();saveDeck()}};$('#export').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:4,title:'Italy Quest',rounds:deck})],{type:'application/json'}));a.download='italy-quest-quiz.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};$('#import').onclick=()=>{if(batchUploading){toast('Wait for the photo upload to finish.');return}$('#importFile').click()};$('#importFile').onchange=async e=>{try{let file=e.target.files[0];if(!file)return;if(file.size>250e6)throw Error('Quiz file is too large.');let obj=JSON.parse(await file.text());let rounds=Array.isArray(obj)?obj:obj.rounds;if(!Array.isArray(rounds)||rounds.length>LIBRARY_LIMIT)throw Error('Invalid quiz file.');deck=obj.version===4?rounds.map(normalized):migrateLineup(rounds.map(normalized));renderEdits();await saveDeck();toast('Quiz imported!')}catch(e){toast(e.message)}};renderEdits()}
 const LIBRARY_LIMIT=150;
 const DRAW_TYPES={italy:{title:'Draw Italy',prompt:'Draw Italy from memory!',hint:'Sketch the boot, Sicily and Sardinia. North at the top.'},flag:{title:'Draw the Italian Flag',prompt:'Draw the Italian flag from memory!',hint:'Draw the flag from memory. Switch colors freely, paint with Brush or fill areas using the Fill bucket.'},david:{title:'Draw the Statue of David',prompt:'Draw the Statue of David from memory!',hint:'Sketch Michelangelo’s David: pose, silhouette and proportions. No need for fine detail.'}};
 const MAIN_DRAW_TYPES=Object.keys(DRAW_TYPES);
@@ -584,9 +584,9 @@ const GIF_VOTE_SECONDS=30;
 let gifStage='',gifEntries=[],gifVotes={},gifDraft='',gifQuery='',gifSearchEpoch=0;
 function gifURL(raw){
  if(soloTest&&SOLO_DEMOS.some(x=>x.url===raw))return raw;
- if(typeof raw!=='string'||raw.length>600)return '';
+ if(typeof raw!=='string'||raw.length>1000)return '';
  try{
-  const u=new URL(raw.trim());if(u.protocol!=='https:'||u.username||u.password||u.port)return '';
+  const u=new URL(raw.trim());if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash)return '';
   const h=u.hostname.toLowerCase(),path=u.pathname;
   if(['giphy.com','www.giphy.com'].includes(h)){
    const m=/^\/(?:gifs|embed)\/([A-Za-z0-9_-]+)\/?$/.exec(path);if(!m)return '';
@@ -595,7 +595,7 @@ function gifURL(raw){
   if(h==='i.giphy.com'){const m=/^\/([A-Za-z0-9]{5,40})\.gif$/.exec(path);if(m)return 'https://media.giphy.com/media/'+m[1]+'/giphy.gif'}
   if(/^media\d*\.giphy\.com$/.test(h)||h==='i.giphy.com'){
    const m=/^\/media\/(?:v1\.[^/]+\/)?([A-Za-z0-9]{5,40})\/(?:[^/]+\.gif)$/.exec(path);
-   return m?'https://media.giphy.com/media/'+m[1]+'/giphy.gif':'';
+   return m&&!/[<>\"'\s]/.test(u.href)?u.href:'';
   }
   if((h==='media.tenor.com'||h==='upload.wikimedia.org'||h==='i.gifer.com')&&/\.gif$/i.test(path)&&!/[<>"'\s]/.test(path)){
    const clean='https://'+h+path;return clean.length<=300?clean:'';
@@ -604,7 +604,7 @@ function gifURL(raw){
  return '';
 }
 function gifCredit(url){
- try{const u=new URL(url);if(u.hostname==='media.giphy.com')return {name:'GIPHY',url:'https://giphy.com/gifs/'+u.pathname.split('/')[2]};if(u.hostname==='upload.wikimedia.org'){const parts=u.pathname.split('/');return {name:'Wikimedia Commons · creator & license',url:'https://commons.wikimedia.org/wiki/File:'+parts.at(-1)}}if(u.hostname==='media.tenor.com')return {name:'Tenor',url:'https://tenor.com/'};return {name:'GIF source',url}}catch{return {name:'GIF source',url}}
+ try{const u=new URL(url);if(/^media\d*\.giphy\.com$/.test(u.hostname)||u.hostname==='i.giphy.com')return {name:'GIPHY',url:'https://giphy.com/gifs/'+u.pathname.split('/').at(-2)};if(u.hostname==='upload.wikimedia.org'){const parts=u.pathname.split('/');return {name:'Wikimedia Commons · creator & license',url:'https://commons.wikimedia.org/wiki/File:'+parts.at(-1)}}if(u.hostname==='media.tenor.com')return {name:'Tenor',url:'https://tenor.com/'};return {name:'GIF source',url}}catch{return {name:'GIF source',url}}
 }
 function gifArt(url,alt='Animated GIF reaction'){
  const demo=soloTest&&SOLO_DEMOS.find(x=>x.url===url);if(demo)return '<div class="solo-demo-art '+demo.motion+'" role="img" aria-label="'+esc(demo.title)+'"><span>'+demo.emoji+'</span></div>';
@@ -647,7 +647,7 @@ function handleGif(m,receivedAt){
 }
 function gifPublicState(){
  const q=currentQuestion(),show=gifStage==='results';
- return {room,rev,phase,round,total:gameTotal(),practice:practicing(),practiceCount:practiceDeck.length,deadline,seconds:gifStage==='vote'?GIF_VOTE_SECONDS:q.seconds,question:q.question,kind:'gif',options:[],image:sessionPinPhotos.get(q)||q.photo,gifStage,gifEntries:gifStage==='submit'?[]:gifEntries.map(e=>({...e,...(show?{votes:answers[e.id]?.points||0}: {})})),players:Object.values(players).map(p=>({id:p.id,name:packName(p.name,p.avatar),score:p.score,answered:gifStage==='submit'?!!answers[p.id]:gifStage==='vote'?!!gifVotes[p.id]:show,last:show?(answers[p.id]?.points||0):undefined,correct:show?!!answers[p.id]?.correct:undefined})),answer:show?'GIF voting results':'',correct:null,explanation:''};
+ return {room,rev,phase,round,total:gameTotal(),practice:practicing(),practiceCount:practiceDeck.length,deadline,seconds:gifStage==='vote'?GIF_VOTE_SECONDS:q.seconds,question:q.question,kind:'gif',options:[],image:sessionPinPhotos.get(q)||q.photo,gifStage,gifSearchKey:gifStage==='submit'?(giphyWebKey()||undefined):undefined,gifEntries:gifStage==='submit'?[]:gifEntries.map(e=>({...e,...(show?{votes:answers[e.id]?.points||0}: {})})),players:Object.values(players).map(p=>({id:p.id,name:packName(p.name,p.avatar),score:p.score,answered:gifStage==='submit'?!!answers[p.id]:gifStage==='vote'?!!gifVotes[p.id]:show,last:show?(answers[p.id]?.points||0):undefined,correct:show?!!answers[p.id]?.correct:undefined})),answer:show?'GIF voting results':'',correct:null,explanation:''};
 }
 function gifGalleryMarkup(entries,results=false,player=false){
  const max=results?Math.max(0,...entries.map(e=>e.votes||0)):0;
@@ -672,7 +672,7 @@ function gifPlayer(s,p,html){
  const submit=s.gifStage==='submit',vote=s.gifStage==='vote',results=s.gifStage==='results',gallery=s.gifStage==='gallery';
  const image='<img class="gif-phone-prompt" src="'+esc(gifPhotoURL(s))+'" alt="Photo to react to">';
  html+='<section class="panel stack gif-player"><div class="row between"><span class="eyebrow">'+playerRoundLabel(s)+' · GIF Reaction</span>'+((submit||vote)?'<span id="clock" class="stat">'+Math.max(0,Math.ceil((s.deadline-Date.now())/1000))+'</span>':'')+'</div>'+((submit||vote)?'<div class="timerbar"><i id="timebar"></i></div>':'')+image;
- if(submit){html+='<h2>'+esc(s.question)+'</h2>'+(locked?'<div class="result center stack"><h3>GIF locked in!</h3><p>Look at the TV for the big reveal.</p></div>':'<form id="gifSearch" class="stack"><label for="gifQuery">Search for reaction GIFs</label><div class="gif-search-row"><input id="gifQuery" type="search" placeholder="surprised cat, laughing…" value="'+esc(gifQuery)+'"><button class="primary">Search</button></div><a class="gif-external" id="giphySearch" href="https://giphy.com/search/funny-reaction" target="_blank" rel="noopener noreferrer">Search GIPHY in a new tab</a><small>Find a GIF on GIPHY, copy its link, and paste it below. Or search Wikimedia Commons here and tap a result.</small></form><div id="gifSearchResults" class="gif-search-results" role="status"></div><label for="gifPaste">Paste a GIF or GIPHY link</label><div class="gif-search-row"><input id="gifPaste" type="url" placeholder="https://giphy.com/gifs/…"><button type="button" id="gifPreview">Preview</button></div><div id="gifSelected" class="gif-selected">'+(gifDraft?gifArt(gifDraft)+gifSource(gifDraft):'<p class="muted">Choose or paste a GIF to preview it here.</p>')+'</div><button class="primary full" id="gifSubmit" '+(!gifDraft?'disabled':'')+'>Lock in my GIF</button>');}
+ if(submit){html+='<h2>'+esc(s.question)+'</h2>'+(locked?'<div class="result center stack"><h3>GIF locked in!</h3><p>Look at the TV for the big reveal.</p></div>':gifPickerMarkup(s));}
  else if(gallery){html+='<h2>The big reveal!</h2><p class="muted">Look at the TV. Voting will open shortly.</p>'+gifGalleryMarkup(s.gifEntries||[],false,true)}
  else if(vote){const choices=(s.gifEntries||[]).filter(e=>e.id!==playerId);html+='<h2>'+(!choices.length?'No other GIFs to vote for':locked?'Vote locked in!':'Which GIF is funniest?')+'</h2><p class="muted">'+(locked?'Look at the TV for the results.':'You get one vote, and cannot vote for your own GIF.')+'</p>'+gifGalleryMarkup(s.gifEntries||[],false,true)}
  else if(results){html+='<h2>GIF voting results</h2><div class="stat">+'+(p.last||0)+' '+((p.last||0)===1?'point':'points')+'</div><p>'+esc(s.practice?'Practice points do not count toward your score.':'One point for each vote your GIF received.')+'</p>'+gifGalleryMarkup(s.gifEntries||[],true,true)+'<p class="muted">Look at the TV for the next round.</p>'}
@@ -681,24 +681,106 @@ function gifPlayer(s,p,html){
  if(vote&&!locked)for(const b of app.querySelectorAll('[data-gif-vote]'))b.onclick=()=>{if(!b.disabled)sendAnswer(b.dataset.gifVote,'vote')};
  tick();
 }
+// These are manually selected public GIPHY share links, not a live API cache.
+// The local keyword collection gives every room useful reactions without credentials.
+const QUICK_REACTIONS=[
+ ['CGoiAnv23GNBoKKQnx','Denzel Washington — My man','denzel washington smile laugh yes handshake funny approval'],
+ ['xT77Y81Ho2TlemA2fm','Denzel Washington — serious look','denzel washington golden globes serious stare side eye reaction'],
+ ['pcKnpFrumIM7TtzayE','Denzel Washington — smirk','denzel washington smirk side eye smile funny yes movie'],
+ ['l3vRd9v7VWebdyUSI','Denzel Washington — Dani','denzel washington reaction celebrity movie'],
+ ['QUENDfi6DEMLzQ0CKt','Samuel L. Jackson — speechless','surprised shock wow samuel jackson shaft no way funny'],
+ ['1rOVfYAmatiYgLsxmK','Jimmy Fallon — awkward clap','clap applause bravo congratulations proud jimmy fallon sarcastic funny'],
+ ['PfuA9TWZ4Y01LjJzgg','Confused kitty','cat animal kitten side eye suspicious confused funny'],
+ ['cFTC7n3MYXi50O22lm','Can’t stop laughing','laugh laughing funny giggle chuckle hilarious lol'],
+ ['1SDdArIUzNYvRV8dZD','Facepalm','facepalm face palm embarrassed annoyed oh no awkward funny'],
+ ['4FHZoAiwRXGTFwUjn4','Shocked blue cat','cat animal shocked surprised confused scared funny'],
+ ['QhRQVL6Zxtc8NPScUA','Confused kitten','cat animal kitten confused what huh funny'],
+ ['uFimtvDocz9N9xEp9i','Wait a minute!','cat animal wait what shocked surprise confused funny'],
+ ['yiKBMDbHFSXCGonHYu','Parks and Recreation — wow','surprised shocked wow omg parks recreation funny'],
+ ['28cgfMfx8GVQRQxVYq','Schitt’s Creek — oh my god','surprised shocked wow comedy sitcom funny'],
+ ['Wzi7LhGiIOoAGHv7jQ','Steve Harvey — what are you doing?','steve harvey shocked confused funny what side eye game show'],
+ ['I04LL3MO4DkF7ujoKR','Jimmy Fallon and Kenan — applause','clap applause bravo congratulations celebration jimmy fallon funny'],
+ ['NN0gpFB1AECsB12WH4','Oh no, facepalm','facepalm embarrassed funny oh no cringe'],
+ ['XFGNdmE1YM5MIySen4','Clap, OMG','clap applause surprised shocked confused bravo'],
+ ['443ktFTTij66kPJMQM','Rodney Dangerfield — surprised','surprised shocked wow rodney dangerfield funny'],
+ ['JZ3kvNJzDpd59N30Bi','Kevin Hart — happy','kevin hart laugh happy smile funny comedian'],
+ ['artj92V8o75VPL7AeQ','Heidi Klum — well done','happy party celebration yes excited clap bravo heidi klum'],
+ ['l4pTfx2qLszoacZRS','Sherlock Gnomes — happy dance','happy celebrate celebration dance dancing excited party'],
+ ['2mEfLz2zLRJZH0iMfq','Cheers and celebration','happy celebrate celebration excited cheers laugh party'],
+ ['wNMSYqxoix0GyeiW5h','Football fan — good vibes','soccer football happy party celebration excited cheering sports'],
+ ['TfUo42ULCPsdjAWDpA','Speechless stare','stare shocked confused side eye game reaction'],
+ ['2xPS5yG3UZYDTLaJFz','Jimmy Fallon — surprised','jimmy fallon shocked surprised okay wow reaction'],
+ ['G8fdMD3ZGB2krS3w7E','Wait, what?','what question surprised wow shock confused'],
+ ['EjxufvRhvX0YyhcjTv','Wide-eyed shock','wow shock surprised awkward whoa'],
+ ['du19pfO3auGiQDM3XY','Awkward waiting','confused waiting nervous anxious awkward cat'],
+ ['fV8GbAh4cmNl3cBKe9','Noah Centineo — chef','chef cooking food kitchen Noah Centineo Italy']
+];
+function cleanGiphyKey(v){const k=String(v||'').trim();return /^[A-Za-z0-9_-]{10,100}$/.test(k)?k:''}
+function giphyWebKey(){return cleanGiphyKey(localStorage.getItem('italy-giphy-web-key'))}
+function quickReactionResults(term=''){
+ const tokens=String(term).toLowerCase().trim().split(/\s+/).filter(Boolean),aliases={laughing:'laugh',laughter:'laugh',lol:'laugh',shocked:'shock',surprising:'surprise',italian:'italy',cats:'cat',clapping:'clap',celebrating:'celebration'};
+ return QUICK_REACTIONS.filter(([id,title,tags])=>tokens.every(t=>(title+' '+tags+' reaction gif').toLowerCase().includes(aliases[t]||t))).map(([id,title,tags])=>({url:'https://media.giphy.com/media/'+id+'/giphy.gif',preview:'https://media.giphy.com/media/'+id+'/200.gif',title,ratio:1.32})); 
+}
+function giphyResult(item){
+ const im=item?.images||{},preview=im.fixed_width||im.fixed_height,selected=im.downsized||im.original||preview;
+ const url=gifURL(selected?.url),thumb=gifURL(preview?.url);if(!url||!thumb)return null;
+ const ratio=Number(preview?.width)/Number(preview?.height);
+ return {url,preview:thumb,title:String(item.title||'Animated GIF').slice(0,160),ratio:Number.isFinite(ratio)?Math.max(.62,Math.min(2.2,ratio)):1.33};
+}
+function gifPickerMarkup(s){
+ const key=cleanGiphyKey(s.gifSearchKey|| (soloTest?giphyWebKey():'')),initial=key?'giphy':'quick';
+ return '<div class="gif-keyboard" id="gifKeyboard"><div class="gif-keyboard-top"><div class="row between"><strong class="gif-keyboard-heading">Find your GIF</strong><span class="gif-keyboard-pill">GIF</span></div><form id="gifSearch" class="gif-keyboard-search"><label class="sr-only" for="gifQuery">Search GIFs</label><span aria-hidden="true" class="gif-search-icon">⌕</span><input id="gifQuery" type="search" placeholder="Search GIFs…" value="'+esc(gifQuery)+'" autocomplete="off" enterkeyhint="search"><button id="gifClear" type="button" aria-label="Clear search">×</button><button type="submit" class="gif-search-go">Search</button></form><div class="gif-chips" aria-label="Search suggestions">'+['Funny','Denzel','Laugh','Surprised','Side eye','Cats','Clap','Facepalm','Celebration','Italy'].map(v=>'<button type="button" data-gif-chip="'+esc(v)+'">'+esc(v)+'</button>').join('')+'</div><div class="gif-provider-tabs" aria-label="GIF sources">'+(key?'<button type="button" data-gif-mode="giphy" aria-pressed="true">GIPHY</button>':'')+'<button type="button" data-gif-mode="quick" aria-pressed="'+(initial==='quick')+'">Quick Picks</button><button type="button" data-gif-mode="commons" aria-pressed="false">Commons</button></div></div><div id="gifSearchResults" class="gif-keyboard-results" aria-live="polite"></div><div class="gif-keyboard-bottom"><div class="gif-selected-strip" id="gifSelected">'+(gifDraft?gifArt(gifDraft)+gifSource(gifDraft):'<span class="gif-selection-hint">Tap a GIF to preview it</span>')+'</div><button class="primary full gif-lock" id="gifSubmit" '+(!gifDraft?'disabled':'')+'>Lock in my GIF</button><details class="gif-link-fallback"><summary>Paste a GIF link instead</summary><a class="gif-external" id="giphySearch" href="https://giphy.com/search/funny-reaction" target="_blank" rel="noopener noreferrer">Open GIPHY search</a><div class="gif-search-row"><input id="gifPaste" type="url" placeholder="https://giphy.com/gifs/…"><button type="button" id="gifPreview">Preview</button></div></details></div></div>';
+}
 function wireGifSearch(s){
- function choose(raw){const url=gifURL(raw);if(!url){toast('Use a GIPHY share link or direct GIF from GIPHY, Tenor, GIFER or Wikimedia Commons.');return}gifDraft='';const selected=$('#gifSelected'),submit=$('#gifSubmit');selected.innerHTML=gifArt(url)+gifSource(url);submit.disabled=true;const img=selected.querySelector('img');const ready=()=>{if(selected.querySelector('img')!==img)return;gifDraft=url;submit.disabled=false};const fail=()=>{if(selected.querySelector('img')!==img)return;gifDraft='';submit.disabled=true;toast('This GIF could not load. Try another link.')};img.onload=ready;img.onerror=fail;if(img.complete){if(img.naturalWidth)ready();else fail()}}
- const query=$('#gifQuery'),results=$('#gifSearchResults'),giphy=$('#giphySearch');
- function updateQuery(){gifQuery=query.value;giphy.href='https://giphy.com/search/'+encodeURIComponent(query.value.trim().replace(/\s+/g,'-')||'funny-reaction')}
- query.oninput=updateQuery;updateQuery();
- $('#gifSearch').onsubmit=async e=>{
-  e.preventDefault();updateQuery();const term=gifQuery.trim();if(!term)return;const epoch=++gifSearchEpoch;results.innerHTML='<p class="muted">Searching GIFs…</p>';
+ const query=$('#gifQuery'),results=$('#gifSearchResults'),giphy=$('#giphySearch'),picker=$('#gifKeyboard'),key=cleanGiphyKey(s.gifSearchKey||(soloTest?giphyWebKey():''));
+ let source=key?'giphy':'quick',request=null,debounce=null,offset=0,items=[],hasMore=false,activeTerm='';
+ const live=()=>picker.isConnected&&state?.round===s.round&&state?.gifStage==='submit'&&!locked;
+ function choose(raw,title='Your reaction'){
+  const url=gifURL(raw);if(!url){toast('Use a supported GIF or GIPHY link.');return}
+  gifDraft='';const selected=$('#gifSelected'),submit=$('#gifSubmit');selected.innerHTML=gifArt(url,title)+'<div class="gif-chosen-copy"><strong>'+esc(title)+'</strong>'+gifSource(url)+'</div>';submit.disabled=true;
+  const img=selected.querySelector('img');const ready=()=>{if(!live()||selected.querySelector('img')!==img)return;gifDraft=url;submit.disabled=false;for(const b of results.querySelectorAll('[data-gif-pick]'))b.setAttribute('aria-pressed',String(b.dataset.gifPick===url))};
+  const fail=()=>{if(!live()||selected.querySelector('img')!==img)return;gifDraft='';submit.disabled=true;toast('That GIF could not load. Try another.')};
+  img.onload=ready;img.onerror=fail;if(img.complete){if(img.naturalWidth)ready();else fail()}
+ }
+ function updateQuery(){gifQuery=query.value;giphy.href='https://giphy.com/search/'+encodeURIComponent(query.value.trim().replace(/\s+/g,'-')||'funny-reaction');$('#gifClear').disabled=!gifQuery;for(const chip of picker.querySelectorAll('[data-gif-chip]'))chip.setAttribute('aria-pressed',String(chip.dataset.gifChip.toLowerCase()===gifQuery.trim().toLowerCase()))}
+ function render(message=''){
+  const attribution=source==='giphy'?'Powered by GIPHY':source==='quick'?'Curated GIPHY reactions · Quick Picks':'Wikimedia Commons · creator and license links';
+  results.innerHTML='<div class="gif-results-meta"><span>'+esc(activeTerm?activeTerm:(source==='giphy'?'Trending':source==='quick'?'Popular reactions':'Search animated images'))+'</span><small>'+esc(attribution)+'</small></div>'+(items.length?'<div class="gif-keyboard-grid">'+items.map((g,i)=>'<div class="gif-keyboard-tile-wrap"><button type="button" class="gif-keyboard-tile" data-gif-pick="'+esc(g.url)+'" data-gif-index="'+i+'" aria-label="'+esc(g.title)+'" aria-pressed="'+String(gifDraft===g.url)+'" style="--gif-ratio:'+g.ratio+'"><img src="'+esc(g.preview||g.url)+'" alt="'+esc(g.title)+'" loading="lazy" referrerpolicy="no-referrer"><span class="gif-tile-selected" aria-hidden="true">✓</span></button>'+(source==='commons'?gifSource(g.url):'')+'</div>').join('')+'</div>':'')+(message?'<p class="gif-keyboard-message">'+esc(message)+'</p>':'')+(!items.length&&!message?'<div class="gif-keyboard-empty"><strong>No GIFs found</strong><p>Try another phrase or switch sources.</p></div>':'')+(hasMore?'<button type="button" id="gifMore" class="gif-load-more">Load more GIFs</button>':'');
+  for(const b of results.querySelectorAll('[data-gif-pick]')){const im=b.querySelector('img');im.onload=()=>{if(source==='quick'&&im.naturalWidth&&im.naturalHeight)b.style.setProperty('--gif-ratio',String(Math.max(.65,Math.min(2.0,im.naturalWidth/im.naturalHeight))))};im.onerror=()=>{const g=items[+b.dataset.gifIndex];if(source==='quick'&&im.src!==g.url){im.src=g.url;return}b.classList.add('gif-tile-unavailable');im.alt='GIF unavailable';};b.onclick=()=>choose(b.dataset.gifPick,items[+b.dataset.gifIndex]?.title)}
+  if($('#gifMore'))$('#gifMore').onclick=()=>search(true);
+ }
+ async function search(append=false){
+  if(!live())return;
+  clearTimeout(debounce);request?.abort();request=new AbortController();const controller=request,epoch=++gifSearchEpoch,term=query.value.trim();
+  if(!append){items=[];offset=0;hasMore=false;activeTerm=term;results.scrollTop=0}
+  if(source==='quick'){items=quickReactionResults(term);render(items.length?'':'No saved reactions match. Choose Commons to search more animated GIFs, or paste a GIPHY link below.');return}
+  if(source==='commons'&&!term){render('Type a keyword to search Wikimedia Commons.');return}
+  if(append){const more=$('#gifMore');if(more){more.disabled=true;more.textContent='Loading…'}}else render('Searching animated GIFs…');
+  const stillCurrent=()=>live()&&epoch===gifSearchEpoch&&!controller.signal.aborted;
+  const signal=typeof AbortSignal.any==='function'?AbortSignal.any([controller.signal,AbortSignal.timeout(8500)]):controller.signal;
   try{
-   const qs=new URLSearchParams({action:'query',format:'json',origin:'*',generator:'search',gsrnamespace:'6',gsrsearch:term+' filemime:image/gif',gsrlimit:'24',prop:'imageinfo',iiprop:'url|mime'});
-   const r=await fetch('https://commons.wikimedia.org/w/api.php?'+qs,{signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('Search unavailable');
-   const d=await r.json();if(epoch!==gifSearchEpoch||state?.round!==s.round||state?.gifStage!=='submit'||locked)return;
-   const gifs=Object.values(d.query?.pages||{}).map(p=>({url:gifURL(p.imageinfo?.[0]?.url),title:p.title?.replace(/^File:/,'').replace(/\.gif$/i,'')})).filter(x=>x.url);
-   results.innerHTML=gifs.length?'<p class="muted">Tap a GIF to select it · Wikimedia Commons</p><div class="gif-search-grid">'+gifs.map(g=>'<div class="gif-search-item"><button type="button" class="gif-pick" data-gif-pick="'+esc(g.url)+'" aria-label="'+esc(g.title||'Choose GIF')+'">'+gifArt(g.url,g.title||'GIF result')+'</button>'+gifSource(g.url)+'</div>').join('')+'</div>':'<p>No matching GIFs. Try a different search or use the GIPHY link above.</p>';
-   for(const b of results.querySelectorAll('[data-gif-pick]'))b.onclick=()=>choose(b.dataset.gifPick);
-  }catch{if(epoch===gifSearchEpoch&&state?.round===s.round&&!locked)results.innerHTML='<p>In-game search is unavailable. Search GIPHY above and paste a GIF link.</p>'}
- };
+   let batch=[];
+   if(source==='giphy'){
+    const qs=new URLSearchParams({api_key:key,limit:'24',offset:String(offset),rating:'pg-13'});if(term)qs.set('q',term);
+    const r=await fetch('https://api.giphy.com/v1/gifs/'+(term?'search':'trending')+'?'+qs,{signal});if(!r.ok)throw Error(r.status===429?'GIPHY is temporarily rate-limited. Switch to Quick Picks or Commons.':'GIPHY search is unavailable. The builder may need to check the Web API key.');
+    const d=await r.json();if(!stillCurrent())return;batch=(d.data||[]).map(giphyResult).filter(Boolean);offset+=(d.pagination?.count??batch.length);hasMore=offset<Number(d.pagination?.total_count||0)&&batch.length>0;
+   }else{
+    const qs=new URLSearchParams({action:'query',format:'json',origin:'*',generator:'search',gsrnamespace:'6',gsrsearch:term+' filemime:image/gif',gsrlimit:'24',gsroffset:String(offset),prop:'imageinfo',iiprop:'url|mime'});
+    const r=await fetch('https://commons.wikimedia.org/w/api.php?'+qs,{signal});if(!r.ok)throw Error('GIF search is temporarily unavailable. Try Quick Picks or paste a link.');
+    const d=await r.json();if(!stillCurrent())return;batch=Object.values(d.query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0)).map(p=>({url:gifURL(p.imageinfo?.[0]?.url),title:p.title?.replace(/^File:/,'').replace(/\.gif$/i,''),ratio:1.32})).filter(x=>x.url);offset=Number(d.continue?.gsroffset||offset+24);hasMore=!!d.continue&&batch.length>0;
+   }
+   items=append?[...items,...batch]:batch;render();
+  }catch(e){if(stillCurrent()){hasMore=false;render(e.name==='TimeoutError'?'GIF search timed out. Try Quick Picks.':e.message||'GIF search unavailable. Try Quick Picks.')}} 
+ }
+ function switchSource(next){source=next;for(const b of picker.querySelectorAll('[data-gif-mode]'))b.setAttribute('aria-pressed',String(b.dataset.gifMode===next));search()}
+ for(const b of picker.querySelectorAll('[data-gif-mode]'))b.onclick=()=>switchSource(b.dataset.gifMode);
+ for(const b of picker.querySelectorAll('[data-gif-chip]'))b.onclick=()=>{query.value=b.dataset.gifChip;updateQuery();search()};
+ query.oninput=()=>{updateQuery();clearTimeout(debounce);if(source==='quick')search();else debounce=setTimeout(()=>search(),600)};
+ $('#gifClear').onclick=()=>{query.value='';updateQuery();search();query.focus()};
+ $('#gifSearch').onsubmit=e=>{e.preventDefault();updateQuery();search();query.blur()};
  $('#gifPreview').onclick=()=>choose($('#gifPaste').value);
  $('#gifSubmit').onclick=()=>{if(gifDraft)sendAnswer(gifDraft)};
+ updateQuery();search();
 }
 
 // Local builder test session. It runs the same answer engine and player
@@ -792,7 +874,7 @@ async function api(path,body,hostKey){
 async function detect(){try{let r=await fetch('/api/info',{cache:'no-store',signal:AbortSignal.timeout(1800)});let d=await r.json();if(d.lan){mode='lan';serverBase=d.base;localHost=d.local;return}}catch{}mode='internet';serverBase=location.origin+location.pathname}
 function stopOnline(){onlineEpoch++;clearTimeout(pollTimer);pollTimer=null;joinAccepted?.();joinAccepted=null;pendingAnswer=null;pollFailures=0}
 
-function joinURL(){return mode==='lan'?serverBase+'/?room='+room:location.origin+location.pathname+'?v=22&room='+room}
+function joinURL(){return mode==='lan'?serverBase+'/?room='+room:location.origin+location.pathname+'?v=23&room='+room}
 function qrCanvas(url){let canvas=document.createElement('canvas');try{let q=new LocalQRCode(-1,1);q.addData(url);q.make();let n=q.getModuleCount(),scale=8;canvas.width=canvas.height=(n+8)*scale;let ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#162d27';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))ctx.fillRect((x+4)*scale,(y+4)*scale,scale,scale);canvas.className='qr';canvas.setAttribute('aria-label','Join game QR code');return canvas}catch{return document.createTextNode('Use the join address below.')}}
 async function startHost(){
  stopOnline();const epoch=onlineEpoch;
