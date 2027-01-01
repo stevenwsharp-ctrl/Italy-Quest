@@ -174,3 +174,24 @@ button{border-radius:10px;letter-spacing:-.02em;box-shadow:0 2px 0 #173a2723;min
 .david-reference figure .sketch-art,.david-photo{display:block;width:100%;height: min(37vh,350px);max-height:37vh;object-fit:contain}
 .david-reference figcaption{font-size:12px;font-weight:800;color:#536a5e;text-align:center}
 .david-credit{font-size:11px;text-align:center;line-height:1.35}
+
+/* Practice mode and precision photo pins */
+.practice-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#f4dfaa;color:#403319;border:1px solid #d8b765;border-radius:12px;padding:10px 16px;margin:0 0 14px;font-weight:800}
+.practice-banner button{min-height:36px;padding:8px 12px;font-size:13px}
+.pin-host-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,1fr);gap:20px;margin-top:15px;align-items:start}
+.pin-host-photo{display:flex;justify-content:center;align-items:center;background:#0d3d31}
+.pin-image-wrap{position:relative;width:100%;display:inline-block;vertical-align:middle;border-radius:12px;overflow:hidden;background:#dedfd0;line-height:0}
+.pin-image-wrap img{display:block;width:100%;height:auto;max-height:none;object-fit:fill;touch-action:manipulation}
+.pin-host-photo .pin-image-wrap{width:auto;max-width:100%}
+.pin-host-photo .pin-image-wrap img{width:auto;max-width:100%;max-height:64vh}
+.pin-editor img,#pinImage{cursor:crosshair}
+.pin-overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pin-dot,.pin-target,.pin-guess,.pin-zone{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;pointer-events:none}
+.pin-dot,.pin-target,.pin-guess{font:900 14px/1 system-ui,sans-serif;border:2px solid #fff;box-shadow:0 2px 6px #0008;border-radius:50%;width:25px;height:25px;background:#d44832;color:white;z-index:2}
+.pin-target{background:#1c8750;z-index:3;width:30px;height:30px}
+.pin-guess{background:#184d72}
+.pin-zone{background:#3ebe7844;border:2px dashed #fff;outline:1px solid #178d55;border-radius:50%}
+.pin-editor{border:1px solid #c8d3bb}
+[data-pin-status]{display:block;margin:6px 0 10px}
+#pinLoadStatus:empty{display:none}
+@media(max-width:800px){.pin-host-layout{grid-template-columns:1fr}.pin-host-photo .pin-image-wrap img{max-height:none}.practice-banner{font-size:13px}}

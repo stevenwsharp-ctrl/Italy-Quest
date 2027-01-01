@@ -104,6 +104,36 @@ async function until(fn){for(let i=0;i<60;i++){if(fn())return;await new Promise(
  await until(()=>p("state.phase==='finished'")&&q("state.phase==='finished'"));
  assert.equal(p('state.total'),150);
  console.log('PASS: round 150 and final rankings over room protocol');
+ // Practice uses the same room and monotonically increasing wire rounds.
+ await h("api('end',{room,secret})");for(const r of [h,p,q])r("role='';stopOnline()");
+ h("deck=[normalized({kind:'location',question:'Tap the landmark',photo:'data:image/png;base64,iVBORw0KGgo=',pin:{x:.25,y:.5,aspect:2},pinRadius:.1,reveal:'Landmark',seconds:30})]");
+ await h('startHost()');const newRoom=h('room');
+ for(const [r,name] of [[p,'Marco'],[q,'Giulia']])r(`room='${newRoom}';playerName='${name}'`);
+ await Promise.all([p('startPlayer()'),q('startPlayer()')]);
+ h("practiceDeck=makePracticeDeck(()=> 'data:image/png;base64,iVBORw0KGgo=',()=>({photo:'data:image/png;base64,iVBORw0KGgo=',markers:[{label:'A',x:.25,y:.5,aspect:2}]}));advance()");
+ await until(()=>p("state.practice&&state.round===0"));
+ const correctIndex=h('correctChoices(currentQuestion())[0]');
+ await Promise.all([p(`sendAnswer(${correctIndex})`),q(`sendAnswer(${correctIndex})`)]);
+ await until(()=>p("state.phase==='reveal'"));
+ assert.equal(p('state.players.find(x=>x.id===playerId).score'),0);
+ h('round=11;advance()');
+ await until(()=>p("state.round===12&&state.kind==='location'")&&q("state.round===12"));
+ assert.equal(p('state.practice'),false);assert.equal(p('playerRoundLabel(state)'),'Round 1 / 1');
+ if(process.env.ROOM_WORKER){
+  assert.equal(p('state.image'),undefined);assert.equal(p('state.pin'),undefined);
+  const good=await fetch('https://example.com/api/image?room='+newRoom+'&round=12');
+  assert.equal(good.status,200);assert.equal(good.headers.get('content-type'),'image/png');assert.equal((await good.arrayBuffer()).byteLength,8);
+  const bad=await fetch('https://example.com/api/image?room='+newRoom+'&round=13');assert.equal(bad.status,404);
+ }
+ await Promise.all([p("sendAnswer('P:250,500')"),q("sendAnswer('P:950,950')")]);
+ await until(()=>p("state.phase==='reveal'")&&q("state.phase==='reveal'"));
+ assert.equal(p('state.players.find(x=>x.id===playerId).correct'),true);
+ assert(p('state.players.find(x=>x.id===playerId).score')>0);
+ assert.equal(q('state.players.find(x=>x.id===playerId).score'),0);
+ if(process.env.ROOM_WORKER){const persisted=await fetch('https://example.com/api/image?room='+newRoom+'&round=12');assert.equal(persisted.status,200)}
+ h('advance()');await until(()=>p("state.phase==='finished'"));
+ console.log('PASS: same-room unscored practice prefix, photo delivery to independent phones, pin submission and scoring');
+
  console.log('PASS: dedicated HTTPS room protocol, two independent players, quiz answer, drawing submissions, gallery and judging'+(process.env.ROOM_WORKER?' (actual Worker + SQLite)':' (mock transport)'));
  }finally{for(const r of [h,p,q])r("role='';stopOnline()")}
 })().catch(e=>{console.error(e);process.exitCode=1});
