@@ -346,3 +346,5 @@ assert(run("insertControl(0).includes('Spot the Location')"));
 assert(run("pinZone({pin:{x:.5,y:.5,aspect:2},pinRadius:.1}).includes('width:10%;height:20%')"));
 run('practiceDeck=[];phase="finished"');
 console.log('PASS: randomized 12-round practice, zero score carryover, real round numbering, pin validation, distance and speed scores');
+assert.equal(run("(()=>{const old={...defaults[0]};setPhotoMode(old,'location');return old.pinRadius})()"),.10);
+console.log('PASS: existing saved photo rounds receive a default target radius when converted');
