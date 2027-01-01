@@ -405,3 +405,19 @@ assert.equal(sr(`gifURL('${rendition}')`),rendition);
 assert.equal(sr(`giphyResult({title:'test',images:{fixed_width:{url:'${rendition}',width:'200',height:'150'},downsized:{url:'${rendition}'}}}).url`),rendition);
 assert.equal(sr("gifURL('https://evil.example/giphy.gif')"),'');
 console.log('PASS: keyboard-style picker, Denzel and category search, optional GIPHY provider key, exact rendition URLs and URL validation');
+
+// Deep library search: preserve search phrases, request the full page, and
+// provide a real complete-library website fallback when no host key exists.
+const deepURL=new URL(sr("giphySearchParams('TestWebKey12345','Denzel Training Day side eye',96)"));
+assert.equal(deepURL.pathname,'/v1/gifs/search');
+assert.equal(deepURL.searchParams.get('q'),'Denzel Training Day side eye');
+assert.equal(deepURL.searchParams.get('limit'),'48');
+assert.equal(deepURL.searchParams.get('offset'),'96');
+assert.equal(new URL(sr("giphySearchParams('TestWebKey12345','',0,1)")).pathname,'/v1/gifs/trending');
+assert.equal(new URL(sr("giphySearchParams('TestWebKey12345','obscure',6000,99)")).searchParams.get('offset'),'4999');
+assert.equal(sr("giphyWebsite('Denzel Training Day side eye')"),'https://giphy.com/search/Denzel-Training-Day-side-eye');
+assert(sr("gifPickerMarkup({}).includes('data-gif-mode=\"web\" aria-pressed=\"true\"')"));
+assert(sr("gifPickerMarkup({gifSearchKey:'TestWebKey12345'}).includes('All GIFs')"));
+assert.equal(sr("extractGifLink('Check this out! https://giphy.com/gifs/funny-cat-AbCd123')"),'https://media.giphy.com/media/AbCd123/giphy.gif');
+assert.equal(sr("extractGifLink('https://giphy.com/search/denzel')"),'');
+console.log('PASS: full-library website fallback, clipboard link import, larger search pages and deep phrase query parameters');
