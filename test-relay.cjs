@@ -28,7 +28,7 @@ async function getFetch(){
 function context(id,fetch){
  const app={dataset:{},querySelectorAll:()=>[],innerHTML:''},elements=new Map([['#app',app]]);
  const document={querySelector:s=>{if(!elements.has(s))elements.set(s,{style:{},append(){},dataset:{}});return elements.get(s)},createElement:()=>({}),head:{append(){}}};
- const ctx=vm.createContext({document,localStorage:{getItem:k=>k==='italy-player'?id:null,setItem(){}},location:{search:'',origin:'https://stevenwsharp-ctrl.github.io',pathname:'/Italy-Quest/'},URLSearchParams,crypto:webcrypto,structuredClone,console,setTimeout,clearTimeout,setInterval,clearInterval,Date,fetch,AbortSignal});
+ const ctx=vm.createContext({document,localStorage:{getItem:k=>k==='italy-player'?id:null,setItem(){}},location:{search:'',origin:'https://stevenwsharp-ctrl.github.io',pathname:'/Italy-Quest/'},URL,URLSearchParams,crypto:webcrypto,structuredClone,console,setTimeout,clearTimeout,setInterval,clearInterval,Date,fetch,AbortSignal});
  vm.runInContext(game,ctx);
  vm.runInContext("hostRender=()=>{};playerRender=()=>{};showConnecting=()=>{};deck=[deck[0],newRound('draw-italy'),newRound('draw-flag'),newRound('draw-david'),normalized({...deck[1],correctChoices:[0,2],choiceMode:'all',reveal:''}),normalized({...deck[3],correctChoices:[0,1],choiceMode:'any',reveal:''}),normalized({question:'Name the city',photo:'data:image/jpeg;base64,AAAA',kind:'text',photoMode:'appearing',aliases:'Rome | Roma',reveal:'Rome'})];while(deck.length<LIBRARY_LIMIT)deck.push(normalized({...defaults[0],lineupVersion:4}));",ctx);
  return s=>vm.runInContext(s,ctx)
@@ -116,24 +116,46 @@ async function until(fn){for(let i=0;i<60;i++){if(fn())return;await new Promise(
  await Promise.all([p(`sendAnswer(${correctIndex})`),q(`sendAnswer(${correctIndex})`)]);
  await until(()=>p("state.phase==='reveal'"));
  assert.equal(p('state.players.find(x=>x.id===playerId).score'),0);
- h('round=11;advance()');
- await until(()=>p("state.round===12&&state.kind==='location'")&&q("state.round===12"));
+ h('round=12;advance()');
+ await until(()=>p("state.round===13&&state.kind==='location'")&&q("state.round===13"));
  assert.equal(p('state.practice'),false);assert.equal(p('playerRoundLabel(state)'),'Round 1 / 1');
  if(process.env.ROOM_WORKER){
   assert.equal(p('state.image'),undefined);assert.equal(p('state.pin'),undefined);
-  const good=await fetch('https://example.com/api/image?room='+newRoom+'&round=12');
+  const good=await fetch('https://example.com/api/image?room='+newRoom+'&round=13');
   assert.equal(good.status,200);assert.equal(good.headers.get('content-type'),'image/png');assert.equal((await good.arrayBuffer()).byteLength,8);
-  const bad=await fetch('https://example.com/api/image?room='+newRoom+'&round=13');assert.equal(bad.status,404);
+  const bad=await fetch('https://example.com/api/image?room='+newRoom+'&round=14');assert.equal(bad.status,404);
  }
  await Promise.all([p("sendAnswer('P:250,500')"),q("sendAnswer('P:950,950')")]);
  await until(()=>p("state.phase==='reveal'")&&q("state.phase==='reveal'"));
  assert.equal(p('state.players.find(x=>x.id===playerId).correct'),true);
  assert(p('state.players.find(x=>x.id===playerId).score')>0);
  assert.equal(q('state.players.find(x=>x.id===playerId).score'),0);
- if(process.env.ROOM_WORKER){const persisted=await fetch('https://example.com/api/image?room='+newRoom+'&round=12');assert.equal(persisted.status,200)}
+ if(process.env.ROOM_WORKER){const persisted=await fetch('https://example.com/api/image?room='+newRoom+'&round=13');assert.equal(persisted.status,200)}
  h('advance()');await until(()=>p("state.phase==='finished'"));
  console.log('PASS: same-room unscored practice prefix, photo delivery to independent phones, pin submission and scoring');
 
+ // Run the full GIF submission/vote lifecycle on the same dedicated server.
+ await h("api('end',{room,secret})");for(const r of [h,p,q])r("role='';stopOnline()");
+ h("deck=[normalized({kind:'gif',question:'React to the photo!',photo:'data:image/png;base64,iVBORw0KGgo=',seconds:90})]");
+ await h('startHost()');const gifRoom=h('room');
+ for(const [r,name] of [[p,'Marco'],[q,'Giulia']])r(`room='${gifRoom}';playerName='${name}'`);
+ await Promise.all([p('startPlayer()'),q('startPlayer()')]);
+ h('advance()');await until(()=>p("state.gifStage==='submit'")&&q("state.gifStage==='submit'"));
+ assert.equal(p('state.gifEntries.length'),0);
+ await p("sendAnswer('https://media.giphy.com/media/AbCd123/giphy.gif')");
+ await until(()=>p('state.players.find(x=>x.id===playerId).answered'));
+ assert.equal(q('state.gifEntries.length'),0);
+ await q("sendAnswer('https://media.giphy.com/media/ZzYy123/giphy.gif')");
+ await until(()=>p("state.gifStage==='gallery'")&&q("state.gifStage==='gallery'"));assert.equal(p('state.gifEntries.length'),2);
+ h('startGifVoting()');await until(()=>p("state.gifStage==='vote'")&&q("state.gifStage==='vote'"));
+ assert.equal(p('locked'),false);assert.equal(q('locked'),false);assert.equal(p('state.gifEntries[0].votes'),undefined);
+ const pid=p('playerId'),qid=q('playerId');
+ if(process.env.ROOM_WORKER){const bad=await p(`api('message',{room,message:{type:'vote',id:playerId,round:state.round,value:playerId}}).then(()=>0,e=>e.status)`);assert.equal(bad,400)}
+ await Promise.all([p(`sendAnswer('${qid}','vote')`),q(`sendAnswer('${pid}','vote')`)]);
+ await until(()=>p("state.gifStage==='results'")&&q("state.gifStage==='results'"));
+ assert.equal(p('state.players.find(x=>x.id===playerId).score'),1);assert.equal(q('state.players.find(x=>x.id===playerId).score'),1);
+ assert.equal(p('state.gifEntries.every(e=>e.votes===1)'),true);
+ console.log('PASS: GIF search submission transport, anonymous gallery, self-vote rejection, independent voting and per-vote points');
  console.log('PASS: dedicated HTTPS room protocol, two independent players, quiz answer, drawing submissions, gallery and judging'+(process.env.ROOM_WORKER?' (actual Worker + SQLite)':' (mock transport)'));
  }finally{for(const r of [h,p,q])r("role='';stopOnline()")}
 })().catch(e=>{console.error(e);process.exitCode=1});

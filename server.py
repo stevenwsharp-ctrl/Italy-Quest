@@ -90,7 +90,7 @@ class Handler(BaseHTTPRequestHandler):
             if not room: return self.reply({'error':'Room ended or not found'},404)
             if path=='/api/message':
                 m=data.get('message')
-                if not isinstance(m,dict) or m.get('type') not in ('join','answer') or len(json.dumps(m))>1200:
+                if not isinstance(m,dict) or m.get('type') not in ('join','answer','vote') or len(json.dumps(m))>1200:
                     return self.reply({'error':'Invalid message'},400)
                 if len(room['messages'])>=500: return self.reply({'error':'Room busy. Try again.'},429)
                 room['messages'].append(m)
